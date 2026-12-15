@@ -1,0 +1,33 @@
+<%- include('../partials/header') %>
+<link rel="stylesheet" href="/static/monitor.css">
+<div class="row between">
+  <h1>🖥️ Server monitoringi</h1>
+  <div class="row">
+    <span class="muted small mon-live" id="monLive" title="Sahifa har 10 soniyada o'zi yangilanadi">● jonli</span>
+    <form method="post" action="/admin/monitor/check"><button class="btn sm ghost" title="Hozir tekshirib, muammo bo'lsa Telegramga yuborish">⟳ Tekshirish</button></form>
+  </div>
+</div>
+
+<div id="monLiveBox" data-src="/admin/monitor/live">
+  <%- include('_monitor_live') %>
+</div>
+
+<div class="card" id="sozlamalar">
+  <h2>🔔 Telegram ogohlantirishlari</h2>
+  <p class="muted small">Har <%= m.interval %> soniyada fonda tekshiriladi. Har bir muammo haqida bir marta xabar keladi, tuzalganda yana bir marta. Botda <code>/holat</code> buyrug'i — holat, restart va loglar. To'lov uchun to'xtatilgan xizmatlar va panel orqali to'xtatilgan jarayonlar haqida xabar kelmaydi.</p>
+  <form method="post" action="/admin/monitor/settings">
+    <label class="mon-check"><input type="checkbox" name="alerts" value="1" <%= m.options.alerts ? 'checked' : '' %>> Adminga Telegram ogohlantirishlari</label>
+    <label class="mon-check"><input type="checkbox" name="autoRestart" value="1" <%= m.options.autoRestart ? 'checked' : '' %>> Tushib qolsa avtomatik qayta ishga tushirish <span class="muted micro">(soatiga ko'pi bilan 3 marta)</span></label>
+    <label class="mon-check"><input type="checkbox" name="notifyClients" value="1" <%= m.options.notifyClients ? 'checked' : '' %>> Mijozga "texnik ishlar" xabari <span class="muted micro">(avto-restart yordam bermasa; tiklanganda ham xabar)</span></label>
+    <div class="cols mon-cols3">
+      <div><label>Xotira chegarasi (MB, har jarayon)</label><input name="memMb" type="number" min="0" value="<%= m.options.memMb %>"><p class="muted micro">0 — tekshirilmaydi</p></div>
+      <div><label>CPU chegarasi (%, ~3 daqiqa davomida)</label><input name="cpuPct" type="number" min="0" value="<%= m.options.cpuPct %>"><p class="muted micro">0 — tekshirilmaydi</p></div>
+      <div><label>Disk to'lishi (%)</label><input name="diskPct" type="number" min="0" max="100" value="<%= m.options.diskPct %>"><p class="muted micro">0 — tekshirilmaydi</p></div>
+    </div>
+    <label>E'tiborsiz jarayonlar (pm2 nomlari, vergul bilan)</label>
+    <input name="ignore" value="<%= m.options.ignore.join(', ') %>" placeholder="test_bot, eski_sayt">
+    <button class="btn" style="margin-top:14px">Saqlash</button>
+  </form>
+</div>
+<script src="/static/monitor.js" defer></script>
+<%- include('../partials/footer') %>

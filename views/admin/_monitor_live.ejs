@@ -1,0 +1,86 @@
+<%
+  const stBadge = s => ({ online: ['green', 'Ishlayapti'], stopped: ['gray', "To'xtagan"], errored: ['red', 'Xato'], launching: ['amber', 'Yonmoqda'], 'waiting restart': ['amber', 'Qayta yonmoqda'], stopping: ['amber', "To'xtamoqda"] }[s] || ['gray', s]);
+  const pctColor = p => p == null ? '' : p >= 90 ? 'red' : p >= 75 ? 'amber' : 'green';
+  const alive = st => st === 'online' || st === 'waiting restart' || st === 'launching';
+  // To'lov uchun to'xtatilgan yoki e'tiborsiz jarayon "muammo" hisoblanmaydi
+  const isBad = p => (p.status === 'stopped' || p.status === 'errored') && !p.ignored && !p.services.some(s => s.status === 'suspended');
+  const down = m.procs.filter(isBad).length;
+  const online = m.procs.filter(p => p.status === 'online').length;
+%>
+<div class="stats mon-stats">
+  <div class="stat"><span>Jarayonlar (pm2)</span><b><%= online %> / <%= m.procs.length %> <% if (down) { %><span class="mon-down"><%= down %> ishlamayapti</span><% } %></b></div>
+  <div class="stat"><span>Server CPU (<%= m.sys.cores %> yadro)</span><b><%= m.sys.cpuPct == null ? '—' : m.sys.cpuPct + '%' %></b>
+    <div class="mon-bar <%= pctColor(m.sys.cpuPct) %>"><i style="width:<%= m.sys.cpuPct || 0 %>%"></i></div><small class="muted micro">yuklama: <%= m.sys.load.join(' · ') %></small></div>
+  <div class="stat"><span>Xotira (RAM)</span><b><%= m.sys.mem.pct %>%</b>
+    <div class="mon-bar <%= pctColor(m.sys.mem.pct) %>"><i style="width:<%= m.sys.mem.pct %>%"></i></div><small class="muted micro"><%= fmtBytes(m.sys.mem.used) %> / <%= fmtBytes(m.sys.mem.total) %></small></div>
+  <% if (m.sys.disk) { %>
+  <div class="stat"><span>Disk</span><b><%= m.sys.disk.pct %>%</b>
+    <div class="mon-bar <%= pctColor(m.sys.disk.pct) %>"><i style="width:<%= m.sys.disk.pct %>%"></i></div><small class="muted micro"><%= fmtBytes(m.sys.disk.used) %> / <%= fmtBytes(m.sys.disk.size) %></small></div>
+  <% } %>
+  <div class="stat"><span>Server ishlash vaqti</span><b class="mon-sm"><%= fmtDuration(m.sys.uptime) %></b><small class="muted micro"><%= m.sys.host %></small></div>
+</div>
+
+<% if (m.error) { %>
+  <div class="alert error">pm2 ma'lumotini olib bo'lmadi: <%= m.error %>. Sayt pm2 o'rnatilgan foydalanuvchi nomidan ishlayotganini tekshiring (kerak bo'lsa <code>.env</code> da <code>PM2_BIN</code>).</div>
+<% } %>
+
+<div class="card table-wrap">
+  <h2>⚙️ Saytlar va botlar</h2>
+  <% if (!m.procs.length) { %><p class="muted">pm2 da jarayonlar yo'q.</p><% } else { %>
+  <table class="adm-cardify mon-table">
+    <thead><tr><th>Nomi</th><th>Holat</th><th>CPU</th><th>Xotira</th><th>Ishlash vaqti</th><th>Restart</th><th></th></tr></thead>
+    <tbody>
+    <% m.procs.forEach(p => { const b = stBadge(p.status); const isSelf = p.name === m.self; %>
+    <tr class="<%= isBad(p) ? 'mon-row-bad' : '' %>">
+      <td data-label="Nomi">
+        <b><%= p.name %></b><% if (isSelf) { %> <span class="badge brand">shu panel</span><% } %><% if (p.ignored) { %> <span class="badge gray" title="Ogohlantirish yuborilmaydi">e'tiborsiz</span><% } %>
+        <div class="micro muted"><% if (p.services.length) { %><% p.services.forEach((s, i) => { %><%= i ? ', ' : '' %><a href="/admin/services/<%= s.id %>"><%= s.name %></a> · <%= s.client_name %><% }) %><% } else { %>xizmatga bog'lanmagan<% } %><%= p.mode === 'cluster' ? ' · cluster ×' + p.ids.length : '' %></div>
+      </td>
+      <td data-label="Holat"><span class="badge <%= b[0] %>"><%= b[1] %></span><% if (p.services.some(s => s.status === 'suspended')) { %><div class="micro muted">to'lov uchun to'xtatilgan</div><% } %></td>
+      <td data-label="CPU" class="num"><%= p.status === 'online' ? Math.round(p.cpu) + '%' : '—' %></td>
+      <td data-label="Xotira" class="num"><%= p.status === 'online' ? fmtBytes(p.memory) : '—' %></td>
+      <td data-label="Ishlash vaqti" class="num"><%= p.status === 'online' ? fmtDuration(p.uptime) : '—' %></td>
+      <td data-label="Restart" class="num"><%= p.restarts %><% if (p.unstable) { %> <span class="badge amber" title="Beqaror restartlar"><%= p.unstable %>⚠</span><% } %></td>
+      <td data-label="Amal">
+        <div class="row mon-actions">
+          <a class="btn sm ghost" href="/admin/monitor/p/<%= encodeURIComponent(p.name) %>/logs">📄 Loglar</a>
+          <form class="inline" method="post" action="/admin/monitor/p/<%= encodeURIComponent(p.name) %>/restart" onsubmit="return confirm('<%= p.name.replace(/[\\'"<>]/g, '') %> qayta ishga tushirilsinmi?')"><button class="btn sm ghost" title="Qayta ishga tushirish">🔄</button></form>
+          <% if (alive(p.status) && !isSelf) { %>
+            <form class="inline" method="post" action="/admin/monitor/p/<%= encodeURIComponent(p.name) %>/stop" onsubmit="return confirm('<%= p.name.replace(/[\\'"<>]/g, '') %> to\'xtatilsinmi?')"><button class="btn sm ghost" title="To'xtatish">⏹</button></form>
+          <% } else if (!alive(p.status)) { %>
+            <form class="inline" method="post" action="/admin/monitor/p/<%= encodeURIComponent(p.name) %>/start"><button class="btn sm green" title="Yoqish">▶</button></form>
+          <% } %>
+        </div>
+      </td>
+    </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  <% } %>
+  <% if (m.missing.length) { %>
+    <div class="alert error" style="margin-top:12px">pm2 da topilmadi: <% m.missing.forEach((s, i) => { %><%= i ? ', ' : '' %><a href="/admin/services/<%= s.id %>"><%= s.name %></a> (<code><%= s.pm2 %></code>)<% }) %></div>
+  <% } %>
+  <% if (m.unlinked.length) { %>
+    <p class="muted small" style="margin-top:12px">pm2 ga bog'lanmagan xizmatlar: <% m.unlinked.forEach((s, i) => { %><%= i ? ', ' : '' %><a href="/admin/services/<%= s.id %>"><%= s.name %></a><% }) %>. Xizmat sahifasida "Monitoring" bo'limidan pm2 nomini yozing.</p>
+  <% } %>
+</div>
+
+<% if (m.sites.length) { %>
+<div class="card table-wrap">
+  <h2>🌐 Sayt manzillari</h2>
+  <table class="adm-cardify">
+    <thead><tr><th>Xizmat</th><th>Manzil</th><th>Holat</th><th>Javob vaqti</th></tr></thead>
+    <tbody>
+    <% m.sites.forEach(s => { const l = s.last; %>
+    <tr>
+      <td data-label="Xizmat"><a href="/admin/services/<%= s.id %>"><b><%= s.name %></b></a><div class="micro muted"><%= s.client_name %></div></td>
+      <td data-label="Manzil"><a href="<%= s.check_url %>" target="_blank" rel="noopener noreferrer" class="small"><%= s.check_url.replace(/^https?:\/\//, '').replace(/\/$/, '') %></a></td>
+      <td data-label="Holat"><% if (!l) { %><span class="badge gray">Tekshirilmagan</span><% } else if (l.ok) { %><span class="badge green">Ochilyapti · <%= l.code %></span><% } else { %><span class="badge red">Ochilmayapti</span><div class="micro muted"><%= l.error %></div><% } %></td>
+      <td data-label="Javob vaqti" class="num"><%= l ? l.ms + ' ms' : '—' %></td>
+    </tr>
+    <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } %>
+<p class="micro muted" id="monAt">Yangilandi: <%= new Date(m.at || Date.now()).toLocaleTimeString('uz-UZ', { hour12: false }) %></p>
