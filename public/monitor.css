@@ -20,3 +20,12 @@
 .mon-log-err { color: var(--danger); }
 @media (max-width: 560px) { .mon-stats { grid-template-columns: 1fr 1fr; } .mon-stats .stat b { font-size: 18px; } }
 .mon-logform { flex-wrap: nowrap; } .mon-logform select { width: auto; margin: 0; }
+/* .env tahrirlash */
+.env-grid { display: grid; gap: 10px; }
+.env-row { display: grid; grid-template-columns: minmax(160px, 260px) 1fr auto; gap: 10px; align-items: center; }
+.env-row input { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+.env-key { margin: 0 !important; word-break: break-all; }
+.env-del { margin: 0 !important; display: flex; align-items: center; gap: 4px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.env-del input { width: auto; }
+.env-new { grid-template-columns: minmax(160px, 260px) 1fr; margin-bottom: 8px; }
+@media (max-width: 640px) { .env-row, .env-new { grid-template-columns: 1fr; gap: 4px; } .env-row { padding-bottom: 10px; border-bottom: 1px solid var(--line); } }

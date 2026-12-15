@@ -8,6 +8,7 @@ const upload = require('./upload');
 const limits = require('../limits');
 const tg = require('../telegram');
 const { fmtPhone } = require('../utils');
+const clientControl = require('../clientControl');
 
 const router = express.Router();
 router.use(express.json());
@@ -48,8 +49,9 @@ router.post('/session', (req, res) => {
   const client = findClient(req.tgUser.id);
   if (!client) return res.json({ linked: false });
 
+  // Server buyruqlari va pm2 sozlamalari mijozga yuborilmaydi; `manageable` — "Holat va restart" havolasi uchun
   const services = db.prepare('SELECT * FROM services WHERE client_id = ? ORDER BY paid_until').all(client.id)
-    .map(s => ({ ...s, plans: billing.planOptions(s) }));
+    .map(({ stop_cmd, start_cmd, last_cmd_output, pm2_name, check_url, ...s }) => ({ ...s, manageable: clientControl.canManage({ ...s, stop_cmd, start_cmd, pm2_name }), plans: billing.planOptions(s) }));
 
   // Tekshirilayotgan cheklar — xizmat id si bo'yicha (src/routes/client.js dagi mantiq bilan bir xil)
   const pendingByService = {};
@@ -181,6 +183,18 @@ router.post('/topup-receipt', requireLinkedClient, uploadReceipt, async (req, re
   const comment = (req.body.comment || '').slice(0, 500) || null;
   const r = await billing.requestTopup(req.client.id, amount, req.file.path, comment);
   res.json(r);
+});
+
+// O'z botini boshqarish: holat + loglar va qayta ishga tushirish (src/clientControl.js)
+router.post('/svc-status', requireLinkedClient, async (req, res) => {
+  const t = await clientControl.access(req.client.id, Number(req.body.serviceId));
+  if (t.error) return res.json({ ok: false, error: t.error });
+  res.json({ ok: true, ...(await clientControl.status(t, Number(req.body.lines) || 100)) });
+});
+router.post('/svc-restart', requireLinkedClient, async (req, res) => {
+  const t = await clientControl.access(req.client.id, Number(req.body.serviceId));
+  if (t.error) return res.json({ ok: false, error: t.error });
+  res.json(await clientControl.restart(req.client, t, 'Mini App'));
 });
 
 // Umumiy xato ushlagich — yuqoridagi handler'lardan birida kutilmagan xato chiqsa ham JSON qaytsin

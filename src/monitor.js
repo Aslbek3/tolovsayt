@@ -15,9 +15,10 @@ const { esc } = require('./utils');
 const core = require('./monitorCore');
 
 // ---------- Baza: xizmatga pm2 nomi va tekshiriladigan manzil ----------
-for (const col of ['pm2_name', 'check_url']) {
+// client_control — mijoz kabinetidan o'z botini restart qilishi va loglarini ko'rishi mumkinmi
+for (const [col, type] of [['pm2_name', 'TEXT'], ['check_url', 'TEXT'], ['client_control', 'INTEGER NOT NULL DEFAULT 1']]) {
   const has = db.prepare("SELECT 1 FROM pragma_table_info('services') WHERE name = ?").get(col);
-  if (!has) db.exec(`ALTER TABLE services ADD COLUMN ${col} TEXT`);
+  if (!has) db.exec(`ALTER TABLE services ADD COLUMN ${col} ${type}`);
 }
 
 const PM2_BIN = process.env.PM2_BIN || 'pm2';
@@ -162,9 +163,13 @@ function sysInfo() {
 
 // ---------- Xizmatlar bilan bog'lash ----------
 function servicesWithMonitor() {
-  return db.prepare(`SELECT s.id, s.name, s.type, s.status, s.stop_cmd, s.start_cmd, s.pm2_name, s.check_url, s.client_id, c.name AS client_name
+  return db.prepare(`SELECT s.id, s.name, s.type, s.status, s.stop_cmd, s.start_cmd, s.pm2_name, s.check_url, s.client_control, s.client_id, c.name AS client_name
     FROM services s JOIN clients c ON c.id = s.client_id ORDER BY s.name`).all()
-    .map(s => ({ ...s, pm2: s.pm2_name || core.pm2NameFromCmd(s.stop_cmd) || core.pm2NameFromCmd(s.start_cmd) }));
+    .map(s => ({ ...s, pm2: pm2Of(s) }));
+}
+// Bitta xizmatning pm2 nomi (aniq yozilgan yoki buyruqdan olingan)
+function pm2Of(s) {
+  return s.pm2_name || core.pm2NameFromCmd(s.stop_cmd) || core.pm2NameFromCmd(s.start_cmd) || null;
 }
 function linkMap(services = servicesWithMonitor()) {
   const map = {};
@@ -404,4 +409,4 @@ async function snapshot() {
   };
 }
 
-module.exports = { start, poll, snapshot, action, logs, listProcs, getOptions, saveOptions, downCount, checkUrl, servicesWithMonitor, SELF_NAME };
+module.exports = { start, poll, snapshot, action, logs, listProcs, getOptions, saveOptions, downCount, checkUrl, servicesWithMonitor, pm2Of, SELF_NAME };

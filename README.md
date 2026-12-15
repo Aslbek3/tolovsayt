@@ -101,6 +101,8 @@ Panelning **Monitoring** bo'limida serverdagi barcha pm2 jarayonlari (sayt va bo
 - **Avto-restart:** tushib qolgan jarayon avtomatik qayta ishga tushiriladi (soatiga ko'pi bilan 3 marta).
 - **Mijozga xabar:** avto-restart yordam bermasa, mijozga "texnik ishlar olib borilmoqda", tiklanganda "yana ishlayapti" xabari boradi.
 - **Botdan:** admin chatda `/holat` — barcha jarayonlar holati, tanlab restart, to'xtatish, oxirgi loglarni ko'rish.
+- **.env tahrirlash:** har bir jarayon yonidagi 🔑 tugmasi — bot papkasidagi `.env` (token, kalitlar) serverga kirmasdan o'zgartiriladi. Maxfiy qiymatlar (TOKEN, KEY, PASSWORD, SECRET...) brauzerga yuborilmaydi: bo'sh qoldirilsa eskisi saqlanadi. Saqlagach bot restart qilinadi, eski nusxa `.env.bak` da, o'zgargan kalit nomlari adminlarga Telegramda.
+- **Mijoz kabineti:** mijoz xizmat kartasidagi "⚙️ Holat, restart va loglar" orqali faqat o'z botining holatini ko'radi, uni qayta ishga tushiradi (daqiqada 1 marta, faqat to'langan xizmat) va oxirgi loglarini o'qiydi. Admin xabardor qilinadi. Xizmat sahifasida har xizmat uchun o'chirib qo'yish mumkin.
 - Sozlamalar (yoqish/o'chirish, chegaralar, e'tiborsiz jarayonlar) Monitoring sahifasining pastida.
 
 `.env` (ixtiyoriy): `PM2_BIN` — pm2 to'liq yo'li (PATH da bo'lmasa), `MONITOR_INTERVAL=60` — tekshiruv oralig'i (soniya), `MONITOR_DISABLED=1` — o'chirish. Panel pm2 jarayonlarni ishga tushirgan foydalanuvchi nomidan ishlashi kerak (bir xil `pm2 list`).

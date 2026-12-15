@@ -187,6 +187,9 @@ router.post('/payments/:id/cancel', auth, (req, res) => {
   res.redirect('/');
 });
 
+// O'z botini boshqarish: holat, restart, loglar (src/routes/clientManage.js)
+router.use('/xizmat', auth, require('./clientManage'));
+
 // Eski havolalar va bot xabarlari uchun saqlanadi — "Hisobim" profilga birlashtirildi
 router.get('/hisobim', auth, (req, res) => res.redirect('/profile'));
 

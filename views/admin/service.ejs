@@ -55,8 +55,10 @@
         <p class="muted micro">Har daqiqada ochib ko'riladi. Bot uchun bo'sh qoldiring.</p>
       </div>
     </div>
+    <label class="mon-check" style="margin-top:4px !important"><input type="checkbox" name="client_control" value="1" style="width:auto;margin:0" <%= service.client_control !== 0 ? 'checked' : '' %>> Mijoz kabinetidan o'zi restart qilishi va loglarni ko'rishi mumkin</label>
     <button class="btn sm" style="margin-top:6px">Saqlash</button>
-    <% if (service.pm2_name || _autoPm2) { %><a class="btn sm ghost" style="margin-top:6px" href="/admin/monitor/p/<%= encodeURIComponent(service.pm2_name || _autoPm2) %>/logs">📄 Loglar</a><% } %>
+    <% if (service.pm2_name || _autoPm2) { %><a class="btn sm ghost" style="margin-top:6px" href="/admin/monitor/p/<%= encodeURIComponent(service.pm2_name || _autoPm2) %>/logs">📄 Loglar</a>
+    <a class="btn sm ghost" style="margin-top:6px" href="/admin/monitor/p/<%= encodeURIComponent(service.pm2_name || _autoPm2) %>/env">🔑 .env</a><% } %>
   </form>
 </div>
 <%- include('../partials/footer') %>
