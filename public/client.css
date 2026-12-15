@@ -509,3 +509,30 @@ body.c-app {
 }
 .c-svc-more a:hover { color: var(--brand); }
 .c-svc-more a .i { width: 14px; height: 14px; }
+
+/* Xizmat kartasidagi "boshqarish" havolasi (/xizmat/:id) */
+.c-manage {
+  display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px;
+  padding: 6px 12px; border-radius: var(--r-pill);
+  background: var(--brand-soft); color: var(--brand);
+  font-size: 12.5px; font-weight: 700; text-decoration: none;
+  transition: background .15s;
+}
+.c-manage .i { width: 14px; height: 14px; }
+.c-manage:hover { background: var(--brand-line); color: var(--brand-ink); }
+
+/* O'z botini boshqarish: /xizmat/:id va Mini App #/manage/:id */
+.cm-status { position: relative; overflow: hidden; }
+.cm-status::before { content: ""; position: absolute; inset: 16px auto 16px 0; width: 4px; border-radius: 0 4px 4px 0; }
+.cm-ok::before, .cm-ok .cm-dot { background: var(--ok); }
+.cm-warn::before, .cm-warn .cm-dot { background: var(--warn); }
+.cm-bad::before, .cm-bad .cm-dot { background: var(--danger); }
+.cm-state { font-size: 18px; display: flex; align-items: center; gap: 10px; }
+.cm-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: 0 0 0 4px var(--surface-3); }
+.cm-ok .cm-dot { box-shadow: 0 0 0 4px var(--ok-bg); animation: pulse 2s ease-in-out infinite; }
+.cm-bad .cm-dot { box-shadow: 0 0 0 4px var(--danger-bg); }
+.cm-warn .cm-dot { box-shadow: 0 0 0 4px var(--warn-bg); }
+.cm-kv { margin-top: 12px; }
+.cm-log { max-height: 50vh; font-size: 11.5px; }
+.cm-log { background: var(--surface-2); padding: 11px; border-radius: var(--r-sm); overflow: auto; white-space: pre-wrap; word-break: break-word; line-height: 1.45; margin: 0; }
+.cm-log.mon-log-err { color: var(--danger); }
