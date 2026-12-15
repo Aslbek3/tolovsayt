@@ -22,10 +22,18 @@ async function suspendService(id, reason = 'auto') {
   const s = getService(id);
   if (!s) return { ok: false, error: 'Xizmat topilmadi' };
   const r = await runCmd(s.stop_cmd);
-  db.prepare("UPDATE services SET status = 'suspended', last_cmd_output = ? WHERE id = ?").run(`[STOP ${new Date().toLocaleString()}]\n${r.out}`, id);
+  const log = `[STOP ${new Date().toLocaleString()}]\n${r.out}`;
+  if (!r.ok) {
+    // Buyruq ishlamadi — bot/sayt aslida hali ishlayapti. "To'xtatilgan" deb belgilamaymiz,
+    // aks holda panel noto'g'ri holatni ko'rsatadi. Avto rejimda ertaga yana urinib ko'riladi.
+    db.prepare('UPDATE services SET last_cmd_output = ? WHERE id = ?').run(log, id);
+    tg.sendAdmin(`⚠️ <b>${esc(s.name)}</b> (${esc(s.client_name)}) ni to'xtatib bo'lmadi, xizmat hali ishlayapti:\n<code>${esc(r.out.slice(-500))}</code>`);
+    return { ok: false, error: "Buyruq xato berdi — xizmat to'xtatilmadi, chiqishni tekshiring", cmd: r };
+  }
+  db.prepare("UPDATE services SET status = 'suspended', last_cmd_output = ? WHERE id = ?").run(log, id);
   if (reason === 'auto') {
     tg.send(s.tg_chat_id, `⛔ <b>${esc(s.name)}</b> to'lov qilinmagani sababli to'xtatildi.\nQayta yoqish uchun saytdan to'lov qiling: ${process.env.SITE_URL || ''}`);
-    tg.sendAdmin(`⛔ Avto to'xtatildi: <b>${esc(s.name)}</b> (${esc(s.client_name)})${r.ok ? '' : '\n⚠️ Buyruq xatosi:\n<code>' + esc(r.out.slice(-500)) + '</code>'}`);
+    tg.sendAdmin(`⛔ Avto to'xtatildi: <b>${esc(s.name)}</b> (${esc(s.client_name)})`);
   }
   return { ok: true, cmd: r };
 }
@@ -39,23 +47,35 @@ async function resumeService(id) {
   return { ok: true, cmd: r };
 }
 
-// Muddatni uzaytirish: muddat o'tmagan bo'lsa — paid_until dan, o'tgan bo'lsa — bugundan
-async function extendService(id, months) {
-  const s = getService(id);
-  if (!s) return { ok: false, error: 'Xizmat topilmadi' };
+// Muddatni bazada uzaytirish (sinxron — tranzaksiya ichida chaqirish mumkin).
+// Muddat o'tmagan bo'lsa — paid_until dan, o'tgan bo'lsa — bugundan.
+function extendDateSync(id, months) {
+  const s = db.prepare('SELECT paid_until, status FROM services WHERE id = ?').get(id);
+  if (!s) throw new Error('Xizmat topilmadi');
   const base = s.paid_until >= today() ? s.paid_until : today();
   const newDate = addMonths(base, months);
   db.prepare('UPDATE services SET paid_until = ? WHERE id = ?').run(newDate, id);
-  if (s.status === 'suspended') await resumeService(id);
-  return { ok: true, paid_until: newDate };
+  return { paid_until: newDate, wasSuspended: s.status === 'suspended' };
+}
+
+async function extendService(id, months) {
+  if (!getService(id)) return { ok: false, error: 'Xizmat topilmadi' };
+  const r = extendDateSync(id, months);
+  if (r.wasSuspended) await resumeService(id);
+  return { ok: true, paid_until: r.paid_until };
 }
 
 async function approvePayment(paymentId, note = null) {
   const p = db.prepare('SELECT * FROM payments WHERE id = ?').get(paymentId);
   if (!p) return { ok: false, error: "To'lov topilmadi" };
   if (p.status !== 'pending') return { ok: false, error: "Bu to'lov allaqachon ko'rib chiqilgan" };
-  db.prepare("UPDATE payments SET status = 'approved', admin_note = ?, reviewed_at = datetime('now','localtime') WHERE id = ?").run(note, paymentId);
-  const r = await extendService(p.service_id, p.months);
+  if (!getService(p.service_id)) return { ok: false, error: 'Xizmat topilmadi' };
+  // To'lov holati va muddat birga o'zgaradi: biri bajarilib, ikkinchisi qolib ketmaydi
+  const r = db.transaction(() => {
+    db.prepare("UPDATE payments SET status = 'approved', admin_note = ?, reviewed_at = datetime('now','localtime') WHERE id = ?").run(note, paymentId);
+    return extendDateSync(p.service_id, p.months);
+  })();
+  if (r.wasSuspended) await resumeService(p.service_id);
   const s = getService(p.service_id);
   if (s) {
     tg.send(s.tg_chat_id, `✅ To'lovingiz tasdiqlandi!\n<b>${esc(s.name)}</b> — ${p.months} oy, ${money(p.amount)}\n📅 Yangi muddat: <b>${fmtDate(r.paid_until)}</b>\nRahmat!`);
@@ -92,8 +112,10 @@ async function approveTopup(topupId, note = null) {
   const t = db.prepare('SELECT * FROM topups WHERE id = ?').get(topupId);
   if (!t) return { ok: false, error: "Pul qo'shish so'rovi topilmadi" };
   if (t.status !== 'pending') return { ok: false, error: "Bu so'rov allaqachon ko'rib chiqilgan" };
-  db.prepare("UPDATE topups SET status = 'approved', admin_note = ?, reviewed_at = datetime('now','localtime') WHERE id = ?").run(note, topupId);
-  db.prepare('UPDATE clients SET balance = balance + ? WHERE id = ?').run(t.amount, t.client_id);
+  db.transaction(() => {
+    db.prepare("UPDATE topups SET status = 'approved', admin_note = ?, reviewed_at = datetime('now','localtime') WHERE id = ?").run(note, topupId);
+    db.prepare('UPDATE clients SET balance = balance + ? WHERE id = ?').run(t.amount, t.client_id);
+  })();
   const client = getClient(t.client_id);
   if (client) {
     tg.send(client.tg_chat_id, `✅ Hisobingiz ${money(t.amount)} ga to'ldirildi!\n💰 Joriy balans: <b>${money(client.balance)}</b>`);
@@ -120,10 +142,14 @@ async function payFromBalance(serviceId, months) {
   const client = getClient(s.client_id);
   const amount = s.price * months;
   if (!client || client.balance < amount) return { ok: false, error: "Balansda yetarli mablag' yo'q" };
-  db.prepare('UPDATE clients SET balance = balance - ? WHERE id = ?').run(amount, client.id);
-  db.prepare(`INSERT INTO payments (client_id, service_id, months, amount, comment, status, admin_note, reviewed_at)
-    VALUES (?, ?, ?, ?, 'Balansdan to''landi', 'approved', 'Balansdan avtomatik', datetime('now','localtime'))`).run(client.id, serviceId, months, amount);
-  const r = await extendService(serviceId, months);
+  // Balansdan yechish, to'lov yozuvi va muddat uzaytirish — bitta tranzaksiyada
+  const r = db.transaction(() => {
+    db.prepare('UPDATE clients SET balance = balance - ? WHERE id = ?').run(amount, client.id);
+    db.prepare(`INSERT INTO payments (client_id, service_id, months, amount, comment, status, admin_note, reviewed_at)
+      VALUES (?, ?, ?, ?, 'Balansdan to''landi', 'approved', 'Balansdan avtomatik', datetime('now','localtime'))`).run(client.id, serviceId, months, amount);
+    return extendDateSync(serviceId, months);
+  })();
+  if (r.wasSuspended) await resumeService(serviceId);
   return { ok: true, paid_until: fmtDate(r.paid_until), balance: client.balance - amount };
 }
 

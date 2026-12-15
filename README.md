@@ -93,7 +93,10 @@ Buyruq natijasi xizmat sahifasida "Oxirgi buyruq natijasi" bo'limida ko'rinadi. 
 ---
 
 ## Foydali
-- Ma'lumotlar bazasi: `data/db.sqlite` — vaqti-vaqti bilan nusxasini oling (backup).
+- Ma'lumotlar bazasi: `data/db.sqlite`. Har kuni 03:00 da avtomatik nusxa `data/backups/` ga olinadi (oxirgi 14 kun). Bu nusxalar shu serverda turadi — vaqti-vaqti bilan boshqa joyga ham ko'chirib qo'ying.
+- Testlar: `npm test` (vaqtinchalik bazada ishlaydi, haqiqiy bazaga tegmaydi).
+- Admin sessiyasi 12 soat amal qiladi va serverda saqlanadi: "Chiqish" bosilganda eski cookie ham ishlamay qoladi.
+- Mijoz parolini o'zgartirsangiz, mijoz barcha qurilmalardan chiqariladi.
 - Cheklar: `uploads/` papkasida (ochiq emas, faqat admin ko'ra oladi).
 - Loglar: `pm2 logs obuna`
 - Admin panel: `https://pay.sizningdomen.uz/admin`

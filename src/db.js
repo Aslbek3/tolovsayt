@@ -3,9 +3,11 @@ const fs = require('fs');
 const Database = require('better-sqlite3');
 
 const dataDir = path.join(__dirname, '..', 'data');
-fs.mkdirSync(dataDir, { recursive: true });
+// DB_PATH — testlar uchun alohida baza fayli (standart: data/db.sqlite)
+const dbPath = process.env.DB_PATH || path.join(dataDir, 'db.sqlite');
+fs.mkdirSync(path.dirname(dbPath), { recursive: true });
 
-const db = new Database(path.join(dataDir, 'db.sqlite'));
+const db = new Database(dbPath);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
@@ -61,6 +63,14 @@ CREATE TABLE IF NOT EXISTS settings (
   value TEXT
 );
 
+-- Admin sessiyalari serverda saqlanadi: logout yoki muddat tugaganda cookie nusxasi ham ishlamay qoladi
+CREATE TABLE IF NOT EXISTS admin_sessions (
+  id TEXT PRIMARY KEY,
+  via TEXT,
+  created_at TEXT DEFAULT (datetime('now','localtime')),
+  expires_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS topups (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
@@ -77,6 +87,9 @@ CREATE TABLE IF NOT EXISTS topups (
 // Eski bazalarda clients.balance ustuni bo'lmasligi mumkin — xavfsiz qo'shish
 const hasBalance = db.prepare("SELECT 1 FROM pragma_table_info('clients') WHERE name = 'balance'").get();
 if (!hasBalance) db.exec('ALTER TABLE clients ADD COLUMN balance INTEGER NOT NULL DEFAULT 0');
+// session_ver — parol almashganda mijozning boshqa qurilmalardagi sessiyalarini bekor qilish uchun
+const hasSessVer = db.prepare("SELECT 1 FROM pragma_table_info('clients') WHERE name = 'session_ver'").get();
+if (!hasSessVer) db.exec('ALTER TABLE clients ADD COLUMN session_ver INTEGER NOT NULL DEFAULT 0');
 
 const defaults = {
   site_name: "Server to'lovlari",
@@ -105,4 +118,4 @@ function setSetting(key, value) {
   db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value);
 }
 
-module.exports = { db, getSetting, getSettings, setSetting };
+module.exports = { db, dbPath, getSetting, getSettings, setSetting };

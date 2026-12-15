@@ -1,7 +1,7 @@
 // Telegram Bot API bilan ishlash (kutubxonasiz, long polling)
 const fs = require('fs');
 const path = require('path');
-const { db } = require('./db');
+const { db, getSetting } = require('./db');
 const { esc, money, normPhone } = require('./utils');
 
 const TOKEN = process.env.BOT_TOKEN;
@@ -153,7 +153,7 @@ async function handleUpdate(u) {
         await send(chatId, `Assalomu alaykum, <b>${esc(existing.name)}</b>!\nXizmatlaringiz va to'lovlaringiz haqida ma'lumot olish uchun pastdagi tugmalardan foydalaning.`, { reply_markup: CLIENT_MENU });
         return sendMiniAppButton(chatId);
       }
-      return send(chatId, `Assalomu alaykum! Sizning chat ID: <code>${chatId}</code>\n\nHisobingizni ulash uchun admin bilan bog'laning: @Coder_uzzz`);
+      return send(chatId, `Assalomu alaykum! Sizning chat ID: <code>${chatId}</code>\n\nHisobingizni ulash uchun admin bilan bog'laning: ${esc(getSetting('admin_contact') || '')}`);
     }
 
     if (ADMIN_CHAT_IDS.includes(chatId) && (text === '/qarzdorlar' || text === '/yaqin')) {
@@ -205,9 +205,9 @@ async function handleUpdate(u) {
         let sent = 0;
         for (const cid of state.selected) {
           const c = db.prepare('SELECT tg_chat_id FROM clients WHERE id = ?').get(cid);
-          if (c?.tg_chat_id) { send(c.tg_chat_id, text); sent++; }
+          if (c?.tg_chat_id && await send(c.tg_chat_id, esc(text))) sent++;
         }
-        return send(chatId, `✅ ${sent} mijozga xabar yuborildi.`);
+        return send(chatId, `✅ ${sent} mijozga xabar yuborildi.` + (sent < state.selected.size ? ` (${state.selected.size - sent} tasiga yetib bormadi)` : ''));
       }
     }
     return;
@@ -226,7 +226,7 @@ async function handleUpdate(u) {
     const phone = normPhone(u.message.contact.phone_number);
     const client = db.prepare('SELECT * FROM clients WHERE phone = ?').get(phone);
     if (!client) {
-      await send(chatId, "❌ Bu raqam bo'yicha hisob topilmadi. Admin bilan bog'laning: @Coder_uzzz", { reply_markup: { remove_keyboard: true } });
+      await send(chatId, `❌ Bu raqam bo'yicha hisob topilmadi. Admin bilan bog'laning: ${esc(getSetting('admin_contact') || '')}`, { reply_markup: { remove_keyboard: true } });
       sendAdmin(`⚠️ Noma'lum raqam Mini App orqali ulanishga urindi: <b>${esc(u.message.from.first_name || '')}</b> (chat ${chatId}), raqam: <code>${esc(phone)}</code>`);
       return;
     }

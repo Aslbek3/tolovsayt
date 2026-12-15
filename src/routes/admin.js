@@ -6,8 +6,9 @@ const rateLimit = require('express-rate-limit');
 const { db, getSettings, setSetting } = require('../db');
 const billing = require('../billing');
 const tg = require('../telegram');
+const adminSession = require('../adminSession');
 const { verifyInitData } = require('../miniapp');
-const { normPhone, today, addMonths, daysLeft, fmtDate } = require('../utils');
+const { normPhone, today, addMonths, daysLeft, fmtDate, esc } = require('../utils');
 
 const router = express.Router();
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: "Juda ko'p urinish." });
@@ -22,29 +23,29 @@ router.use((req, res, next) => { res.locals.admin = true; res.locals.path = req.
 router.get('/login', (req, res) => res.render('admin/login', { title: 'Admin kirish' }));
 router.post('/login', loginLimiter, (req, res) => {
   if (safeEq(req.body.username || '', process.env.ADMIN_USERNAME || 'admin') && safeEq(req.body.password || '', process.env.ADMIN_PASSWORD)) {
-    req.session.isAdmin = true;
+    adminSession.login(req, 'password');
     return res.redirect('/admin');
   }
   req.flash('error', "Login yoki parol noto'g'ri");
   res.redirect('/admin/login');
 });
-router.post('/logout', (req, res) => { req.session.isAdmin = false; res.redirect('/admin/login'); });
+router.post('/logout', (req, res) => { adminSession.logout(req); res.redirect('/admin/login'); });
 
 // Telegram Mini App orqali parolsiz kirish — FAQAT ADMIN_CHAT_ID ro'yxatidagi
 // Telegram foydalanuvchilari uchun. initData HMAC bilan tasdiqlanadi (src/miniapp.js,
 // mijoz Mini App'ida ishlatilgan aynan shu funksiya), so'ng oddiy login bilan BIR XIL
-// sessiya o'rnatiladi (req.session.isAdmin = true) — shundan keyin butun admin panel
+// sessiya o'rnatiladi (adminSession.login) — shundan keyin butun admin panel
 // (parolli kirishdagi kabi) ishlayveradi, alohida kod yo'li kerak emas.
-router.post('/tg-login', (req, res) => {
+router.post('/tg-login', loginLimiter, (req, res) => {
   const result = verifyInitData(req.header('X-Tg-Init-Data'));
   if (!result || !tg.ADMIN_CHAT_IDS.includes(String(result.user.id))) {
     return res.status(403).json({ ok: false });
   }
-  req.session.isAdmin = true;
+  adminSession.login(req, 'telegram');
   res.json({ ok: true });
 });
 
-router.use((req, res, next) => (req.session.isAdmin ? next() : res.redirect('/admin/login')));
+router.use((req, res, next) => (adminSession.isAdmin(req) ? next() : res.redirect('/admin/login')));
 
 const back = (req, fallback) => req.get('Referrer') || fallback;
 
@@ -90,7 +91,8 @@ router.post('/clients', (req, res) => {
   }
   try {
     const r = db.prepare('INSERT INTO clients (name, phone, password_hash, note) VALUES (?, ?, ?, ?)').run(name.trim(), phone, bcrypt.hashSync(password, 10), note || null);
-    req.flash('success', `Mijoz qo'shildi. Login: ${phone}, parol: ${password}`);
+    // Parol flash'ga yozilmaydi: flash cookie ichida saqlanadi
+    req.flash('success', `Mijoz qo'shildi. Login: ${phone}`);
     res.redirect(`/admin/clients/${r.lastInsertRowid}`);
   } catch (e) {
     req.flash('error', 'Bu telefon raqam allaqachon mavjud');
@@ -100,17 +102,20 @@ router.post('/clients', (req, res) => {
 
 // Tanlangan bir nechta mijozga birdaniga to'lov haqida xabar yuborish
 // MUHIM: bu /clients/:id dan OLDIN turishi kerak, aks holda Express "message-bulk"ni :id deb qabul qiladi
-router.post('/clients/message-bulk', (req, res) => {
+router.post('/clients/message-bulk', async (req, res) => {
   const ids = [].concat(req.body.client_ids || []).map(Number).filter(Boolean);
   const text = (req.body.text || '').trim();
   if (!ids.length) { req.flash('error', "Kamida bitta mijoz tanlang"); return res.redirect('/admin/clients'); }
   if (!text) { req.flash('error', "Xabar matnini kiriting"); return res.redirect('/admin/clients'); }
-  let sent = 0, skipped = 0;
+  let sent = 0, skipped = 0, failed = 0;
   for (const id of ids) {
     const c = db.prepare('SELECT tg_chat_id FROM clients WHERE id = ?').get(id);
-    if (c?.tg_chat_id) { tg.send(c.tg_chat_id, text); sent++; } else { skipped++; }
+    if (!c?.tg_chat_id) { skipped++; continue; }
+    if (await tg.send(c.tg_chat_id, esc(text))) sent++; else failed++;
   }
-  req.flash('success', `${sent} mijozga xabar yuborildi` + (skipped ? ` (${skipped} tasida Telegram ulanmagan, o'tkazib yuborildi)` : ''));
+  req.flash(sent ? 'success' : 'error', `${sent} mijozga xabar yuborildi` +
+    (skipped ? ` (${skipped} tasida Telegram ulanmagan)` : '') +
+    (failed ? ` (${failed} tasiga yetib bormadi — mijoz botni bloklagan bo'lishi mumkin)` : ''));
   res.redirect('/admin/clients');
 });
 
@@ -124,15 +129,18 @@ router.get('/clients/:id', (req, res) => {
 });
 
 router.post('/clients/:id', (req, res) => {
-  const { name, note, password } = req.body;
+  const { note, password } = req.body;
+  const name = String(req.body.name || '').trim();
   const phone = normPhone(req.body.phone);
   try {
-    db.prepare('UPDATE clients SET name = ?, phone = ?, note = ? WHERE id = ?').run(name.trim(), phone, note || null, req.params.id);
+    if (!name || phone.length < 9) throw new Error("Ism va telefon raqamni to'g'ri kiriting");
+    if (password && password.length < 6) throw new Error("Parol kamida 6 belgi bo'lsin");
+    db.prepare('UPDATE clients SET name = ?, phone = ?, note = ? WHERE id = ?').run(name, phone, note || null, req.params.id);
     if (password) {
-      if (password.length < 6) throw new Error("Parol kamida 6 belgi bo'lsin");
-      db.prepare('UPDATE clients SET password_hash = ? WHERE id = ?').run(bcrypt.hashSync(password, 10), req.params.id);
+      // session_ver oshadi — mijozning barcha qurilmalardagi sessiyalari bekor bo'ladi
+      db.prepare('UPDATE clients SET password_hash = ?, session_ver = session_ver + 1 WHERE id = ?').run(bcrypt.hashSync(password, 10), req.params.id);
     }
-    req.flash('success', 'Saqlandi' + (password ? `. Yangi parol: ${password}` : ''));
+    req.flash('success', 'Saqlandi' + (password ? ". Parol o'zgartirildi, mijoz qaytadan kirishi kerak" : ''));
   } catch (e) {
     req.flash('error', e.message.includes('UNIQUE') ? 'Bu telefon raqam band' : e.message);
   }
@@ -162,10 +170,13 @@ router.post('/clients/:id/balance', (req, res) => {
   res.redirect(`/admin/clients/${req.params.id}`);
 });
 
-router.post('/clients/:id/message', (req, res) => {
+router.post('/clients/:id/message', async (req, res) => {
   const c = db.prepare('SELECT * FROM clients WHERE id = ?').get(req.params.id);
-  if (c?.tg_chat_id && req.body.text) tg.send(c.tg_chat_id, req.body.text);
-  req.flash('success', 'Xabar yuborildi');
+  const text = String(req.body.text || '').trim();
+  if (!c?.tg_chat_id) req.flash('error', 'Mijoz Telegramni ulamagan — xabar yuborilmadi');
+  else if (!text) req.flash('error', 'Xabar matnini kiriting');
+  else if (await tg.send(c.tg_chat_id, esc(text))) req.flash('success', 'Xabar yuborildi');
+  else req.flash('error', "Xabar yetib bormadi — mijoz botni bloklagan bo'lishi mumkin");
   res.redirect(`/admin/clients/${req.params.id}`);
 });
 
@@ -195,6 +206,7 @@ function svcFields(b) {
 router.post('/services', (req, res) => {
   const f = svcFields(req.body);
   if (!f.name) { req.flash('error', 'Nomini kiriting'); return res.redirect(back(req, '/admin')); }
+  if (!db.prepare('SELECT 1 FROM clients WHERE id = ?').get(req.body.client_id)) { req.flash('error', 'Mijoz topilmadi'); return res.redirect('/admin/clients'); }
   db.prepare('INSERT INTO services (client_id, name, type, price, paid_until, stop_cmd, start_cmd) VALUES (?, ?, ?, ?, ?, ?, ?)')
     .run(req.body.client_id, f.name, f.type, f.price, f.paid_until, f.stop_cmd, f.start_cmd);
   req.flash('success', "Xizmat qo'shildi");
@@ -224,7 +236,7 @@ router.post('/services/:id/delete', (req, res) => {
 
 router.post('/services/:id/suspend', async (req, res) => {
   const r = await billing.suspendService(req.params.id, 'manual');
-  req.flash(r.cmd?.ok === false ? 'error' : 'success', "To'xtatildi. " + (r.cmd?.ok === false ? 'Buyruq xato berdi — chiqishni tekshiring' : ''));
+  req.flash(r.ok ? 'success' : 'error', r.ok ? "To'xtatildi" : (r.error || "Buyruq xato berdi — xizmat to'xtatilmadi, chiqishni tekshiring"));
   res.redirect(back(req, '/admin/services'));
 });
 
