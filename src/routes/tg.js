@@ -46,7 +46,8 @@ router.post('/session', (req, res) => {
   const client = findClient(req.tgUser.id);
   if (!client) return res.json({ linked: false });
 
-  const services = db.prepare('SELECT * FROM services WHERE client_id = ? ORDER BY paid_until').all(client.id);
+  const services = db.prepare('SELECT * FROM services WHERE client_id = ? ORDER BY paid_until').all(client.id)
+    .map(s => ({ ...s, plans: billing.planOptions(s) }));
 
   // Tekshirilayotgan cheklar — xizmat id si bo'yicha (src/routes/client.js dagi mantiq bilan bir xil)
   const pendingByService = {};
@@ -69,7 +70,7 @@ router.post('/session', (req, res) => {
   const settings = getSettings();
 
   // To'lov + hisob to'ldirish tarixi bitta ro'yxatda (src/routes/client.js GET /payments bilan bir xil)
-  const paymentsRows = db.prepare(`SELECT p.id, p.created_at, p.amount, p.status, p.admin_note, p.comment, p.months,
+  const paymentsRows = db.prepare(`SELECT p.id, p.created_at, p.amount, p.status, p.admin_note, p.comment, p.months, p.period_end,
       s.name AS service_name, s.type AS type
     FROM payments p JOIN services s ON s.id = p.service_id
     WHERE p.client_id = ? ORDER BY p.created_at DESC, p.id DESC LIMIT 50`).all(client.id)
@@ -95,6 +96,7 @@ router.post('/session', (req, res) => {
     balance: client.balance,
     pendingByService,
     rejected,
+    next: billing.nextDue(client.id),
     summary,
     payments,
     // Bank karta ma'lumotlari va admin kontakti — pay/topup ekranlarida kerak
@@ -130,8 +132,14 @@ router.post('/pay-balance', requireLinkedClient, async (req, res) => {
   const service = db.prepare('SELECT * FROM services WHERE id = ? AND client_id = ?')
     .get(req.body.serviceId, req.client.id);
   if (!service) return res.status(404).json({ error: 'not_found' });
-  const months = Math.min(12, Math.max(1, parseInt(req.body.months, 10) || 1));
-  const r = await billing.payFromBalance(service.id, months);
+  const r = await billing.payFromBalance(service.id, billing.clampMonths(req.body.months));
+  res.json(r);
+});
+
+// Avto-uzaytirish va tarifni o'zgartirish (src/routes/client.js POST /pay/:id/renewal bilan bir xil)
+router.post('/renewal', requireLinkedClient, (req, res) => {
+  const r = billing.setRenewal(req.body.serviceId, req.client.id, { auto_renew: req.body.auto_renew, renew_months: req.body.renew_months });
+  if (!r.ok) return res.status(404).json({ error: 'not_found' });
   res.json(r);
 });
 
@@ -144,8 +152,8 @@ router.post('/pay-receipt', requireLinkedClient, uploadReceipt, (req, res) => {
   const limitErr = limits.paymentUploadError(req.client.id, service.id);
   if (limitErr) { upload.removeFile(req.file); return res.json({ ok: false, error: limitErr }); }
 
-  const months = Math.min(12, Math.max(1, parseInt(req.body.months, 10) || 1));
-  const amount = service.price * months;
+  const months = billing.clampMonths(req.body.months);
+  const amount = billing.priceFor(service, months);
   const comment = (req.body.comment || '').slice(0, 500) || null;
 
   const r = db.prepare('INSERT INTO payments (client_id, service_id, months, amount, receipt_path, comment) VALUES (?, ?, ?, ?, ?, ?)')

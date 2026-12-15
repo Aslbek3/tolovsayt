@@ -3,9 +3,10 @@
 <%- include('../partials/chead', { flow: true }) %>
 <%
   /* 4 ta variant: aynan bitta qatorga sig'adi (5-chisi yolg'iz qatorga tushardi) */
-  const months = [1, 3, 6, 12];
-  const canBalance = balance >= service.price;
-  const firstAffordable = months.find(m => balance >= service.price * m) || 1;
+  /* Variantlar serverdan (billing.planOptions): 12 oy = yillik narx, agar belgilangan bo'lsa */
+  const canBalance = plans.some(p => balance >= p.amount);
+  const firstAffordable = plans.find(p => balance >= p.amount) || plans[0];
+  const yearly = service.price_year > 0;
 %>
 
 <div class="flow-head">
@@ -18,7 +19,7 @@
     <div class="ico"><%= service.type === 'sayt' ? '🌐' : '🤖' %></div>
     <div class="nm">
       <b><%= service.name %></b>
-      <div class="sub"><b><%= u.money(service.price) %></b> / oy</div>
+      <div class="sub"><b><%= u.money(service.price) %></b> / oy<% if (yearly) { %> · <b><%= u.money(service.price_year) %></b> / yil<% } %></div>
       <div class="sub"><%= u.fmtDate(service.paid_until) %> gacha</div>
     </div>
     <%- include('../partials/badge', { s: service }) %>
@@ -35,20 +36,20 @@
 
       <label>Necha oyga?</label>
       <div class="chips">
-        <% months.forEach(m => { %>
+        <% plans.forEach(p => { %>
           <label class="chip">
-            <input type="radio" name="months" value="<%= m %>"
-                   <%= balance < service.price * m ? 'disabled' : '' %>
-                   <%= m === firstAffordable ? 'checked' : '' %>>
-            <span><%= m %> oy<i><%= u.money(service.price * m).replace(" so'm", '') %></i></span>
+            <input type="radio" name="months" value="<%= p.months %>" data-amount="<%= p.amount %>" data-label="<%= p.label %>"
+                   <%= balance < p.amount ? 'disabled' : '' %>
+                   <%= p.months === firstAffordable.months ? 'checked' : '' %>>
+            <span><%= p.label %><i><%= u.money(p.amount).replace(" so'm", '') %></i></span>
           </label>
         <% }) %>
       </div>
 
       <div class="sum-card">
         <div class="lbl">Balansdan yechiladi</div>
-        <div class="big" data-total><%= u.money(service.price * firstAffordable) %></div>
-        <div class="note" data-total-note><%= firstAffordable %> oy uchun</div>
+        <div class="big" data-total><%= u.money(firstAffordable.amount) %></div>
+        <div class="note" data-total-note><%= firstAffordable.label %> uchun</div>
       </div>
 
       <button class="btn full" type="submit">💰 Balansdan to'lash</button>
@@ -66,17 +67,20 @@
 
     <label>Necha oyga to'laysiz?</label>
     <div class="chips">
-      <% months.forEach(m => { %>
+      <% plans.forEach(p => { %>
         <label class="chip">
-          <input type="radio" name="months" value="<%= m %>" <%= m === 1 ? 'checked' : '' %>>
-          <span><%= m %> oy<i><%= u.money(service.price * m).replace(" so'm", '') %></i></span>
+          <input type="radio" name="months" value="<%= p.months %>" data-amount="<%= p.amount %>" data-label="<%= p.label %>" <%= p.months === 1 ? 'checked' : '' %>>
+          <span><%= p.label %><i><%= u.money(p.amount).replace(" so'm", '') %></i></span>
         </label>
       <% }) %>
     </div>
+    <% const yp = plans.find(p => p.months === 12); if (yp && yp.save > 0) { %>
+      <div class="small muted" style="margin-top:6px">💡 1 yilga to'lasangiz <b><%= u.money(yp.save) %></b> tejaysiz</div>
+    <% } %>
 
     <div class="sum-card">
       <div class="lbl">To'lanadigan summa</div>
-      <div class="big" data-total><%= u.money(service.price) %></div>
+      <div class="big" data-total><%= u.money(plans[0].amount) %></div>
       <div class="note" data-total-note>1 oy uchun</div>
 
       <hr>
@@ -106,6 +110,25 @@
 
     <button class="btn full" type="submit">Chekni yuborish</button>
     <p class="muted small center" style="margin:10px 0 0"><%= settings.pay_note %></p>
+  </form>
+</div>
+
+<div class="c-section">
+  <div class="cap">Avto-uzaytirish</div>
+  <form class="card" method="post" action="/pay/<%= service.id %>/renewal">
+    <label style="font-weight:400;display:flex;gap:8px;align-items:center">
+      <input type="checkbox" name="auto_renew" value="1" <%= service.auto_renew ? 'checked' : '' %> style="width:auto;min-height:0">
+      Muddat tugaganda balansdan avtomatik to'lansin
+    </label>
+    <% if (yearly) { %>
+      <label>Tarif</label>
+      <div class="chips c3" style="grid-template-columns:repeat(2,1fr)">
+        <label class="chip"><input type="radio" name="renew_months" value="1" <%= service.renew_months !== 12 ? 'checked' : '' %>><span>Oylik<i><%= u.money(service.price).replace(" so'm", '') %></i></span></label>
+        <label class="chip"><input type="radio" name="renew_months" value="12" <%= service.renew_months === 12 ? 'checked' : '' %>><span>Yillik<i><%= u.money(service.price_year).replace(" so'm", '') %></i></span></label>
+      </div>
+    <% } %>
+    <p class="small muted" style="margin:8px 0">Muddat tugaydigan kuni balansingizdan yechiladi. Eslatma Telegram orqali 3 va 1 kun oldin keladi. Balans yetmasa, xizmat to'xtatilishidan oldin ogohlantiramiz.</p>
+    <button class="btn full ghost" type="submit">Saqlash</button>
   </form>
 </div>
 

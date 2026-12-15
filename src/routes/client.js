@@ -72,6 +72,7 @@ router.get('/', auth, (req, res) => {
     services, pendingByService,
     balance: req.client.balance,
     rejected,
+    next: billing.nextDue(req.client.id),
     botUsername: tg.getBotUsername(),
   });
 });
@@ -93,16 +94,25 @@ router.post('/telegram-unlink', auth, (req, res) => {
 router.get('/pay/:id', auth, (req, res) => {
   const service = db.prepare('SELECT * FROM services WHERE id = ? AND client_id = ?').get(req.params.id, req.client.id);
   if (!service) return res.redirect('/');
-  res.render('client/pay', { title: "To'lov", service, balance: req.client.balance });
+  res.render('client/pay', { title: "To'lov", service, plans: billing.planOptions(service), balance: req.client.balance });
 });
 
 router.post('/pay/:id/balance', auth, async (req, res) => {
   const service = db.prepare('SELECT * FROM services WHERE id = ? AND client_id = ?').get(req.params.id, req.client.id);
   if (!service) return res.redirect('/');
-  const months = Math.min(12, Math.max(1, parseInt(req.body.months, 10) || 1));
-  const r = await billing.payFromBalance(service.id, months);
+  const r = await billing.payFromBalance(service.id, billing.clampMonths(req.body.months));
   req.flash(r.ok ? 'success' : 'error', r.ok ? `To'landi! Yangi muddat: ${r.paid_until}` : r.error);
   res.redirect(r.ok ? '/' : `/pay/${service.id}`);
+});
+
+// Avto-uzaytirish va tarif (oylik/yillik) — mijoz o'zi tanlaydi
+router.post('/pay/:id/renewal', auth, (req, res) => {
+  const r = billing.setRenewal(req.params.id, req.client.id, { auto_renew: req.body.auto_renew, renew_months: req.body.renew_months });
+  if (!r.ok) return res.redirect('/');
+  req.flash('success', r.auto_renew
+    ? `Avto-uzaytirish yoqildi (${r.renew_months === 12 ? 'yillik' : 'oylik'}). Muddat tugaganda balansdan yechiladi.`
+    : "Avto-uzaytirish o'chirildi");
+  res.redirect(`/pay/${req.params.id}`);
 });
 
 router.post('/pay/:id', auth, (req, res, next) => {
@@ -118,8 +128,8 @@ router.post('/pay/:id', auth, (req, res, next) => {
     ? "Fayl buzilgan yoki rasm/PDF emas. Chekning skrinshotini yuklang."
     : limits.paymentUploadError(req.client.id, service.id);
   if (limitErr) { upload.removeFile(req.file); req.flash('error', limitErr); return res.redirect(`/pay/${service.id}`); }
-  const months = Math.min(12, Math.max(1, parseInt(req.body.months, 10) || 1));
-  const amount = service.price * months;
+  const months = billing.clampMonths(req.body.months);
+  const amount = billing.priceFor(service, months);
   const comment = (req.body.comment || '').slice(0, 500) || null;
   const r = db.prepare('INSERT INTO payments (client_id, service_id, months, amount, receipt_path, comment) VALUES (?, ?, ?, ?, ?, ?)')
     .run(req.client.id, service.id, months, amount, req.file.path, comment);
@@ -133,7 +143,7 @@ router.post('/pay/:id', auth, (req, res, next) => {
 
 // ---------- To'lovlar tarixi: to'lovlar va hisob to'ldirishlar bitta ro'yxatda ----------
 router.get('/payments', auth, (req, res) => {
-  const payments = db.prepare(`SELECT p.id, p.created_at, p.amount, p.status, p.admin_note, p.comment, p.months,
+  const payments = db.prepare(`SELECT p.id, p.created_at, p.amount, p.status, p.admin_note, p.comment, p.months, p.period_end,
       s.name AS service_name, s.type AS type
     FROM payments p JOIN services s ON s.id = p.service_id
     WHERE p.client_id = ? ORDER BY p.created_at DESC, p.id DESC LIMIT 50`).all(req.client.id)
