@@ -12,6 +12,8 @@ const { fmtPhone } = require('../utils');
 const router = express.Router();
 router.use(express.json());
 router.use(requireTgAuth);
+// Xizmatni boshqa mijozga o'tkazish (src/routes/tgTransfer.js)
+router.use('/transfer', requireLinkedClient, require('./tgTransfer'));
 
 // Mijozni tg_chat_id bo'yicha topadigan yordamchi
 function findClient(tgUserId) {
