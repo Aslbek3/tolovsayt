@@ -66,10 +66,12 @@
     if (!picked) return;
     var price = Number(root.getAttribute('data-price') || 0);
     var months = Number(picked.value || 1);
+    // data-amount — serverdagi tarif narxi (yillik chegirma bilan); bo'lmasa oylik × oy
+    var amount = picked.hasAttribute('data-amount') ? Number(picked.getAttribute('data-amount')) : price * months;
     var out = root.querySelector('[data-total]');
-    if (out) out.textContent = money(price * months);
+    if (out) out.textContent = money(amount);
     var lbl = root.querySelector('[data-total-note]');
-    if (lbl) lbl.textContent = months + ' oy uchun';
+    if (lbl) lbl.textContent = (picked.getAttribute('data-label') || (months + ' oy')) + ' uchun';
   }
 
   document.querySelectorAll('[data-price]').forEach(function (root) {

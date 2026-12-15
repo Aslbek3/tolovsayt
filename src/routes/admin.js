@@ -153,7 +153,7 @@ router.post('/clients/:id/unlink-tg', (req, res) => {
 });
 
 // Naqd yoki boshqa yo'l bilan to'langanda balansni qo'lda to'g'rilash (musbat = qo'shish, manfiy = ayirish)
-router.post('/clients/:id/balance', (req, res) => {
+router.post('/clients/:id/balance', async (req, res) => {
   const client = db.prepare('SELECT * FROM clients WHERE id = ?').get(req.params.id);
   if (!client) return res.redirect('/admin/clients');
   const raw = Math.abs(parseInt(String(req.body.amount).replace(/\D/g, ''), 10) || 0);
@@ -164,9 +164,13 @@ router.post('/clients/:id/balance', (req, res) => {
   db.prepare('UPDATE clients SET balance = balance + ? WHERE id = ?').run(delta, client.id);
   const newBalance = client.balance + delta;
   tg.send(client.tg_chat_id, `💰 Hisobingiz admin tomonidan ${delta > 0 ? "to'ldirildi" : 'ayirildi'}: ${delta > 0 ? '+' : ''}${delta.toLocaleString('ru-RU')} so'm\nJoriy balans: <b>${newBalance.toLocaleString('ru-RU')} so'm</b>`);
+  // Balans qo'shilgan bo'lsa, muddati tugagan xizmatlar avtomatik uzaytiriladi
+  const renewed = delta > 0 ? await billing.autoRenewClient(client.id).catch(e => { console.error(e); return []; }) : [];
+  const finalBalance = renewed.length ? billing.getClient(client.id).balance : newBalance;
   req.flash(capped ? 'error' : 'success',
     (capped ? `Balansda shuncha mablag' yo'q edi, faqat ${client.balance.toLocaleString('ru-RU')} so'm ayirildi. ` : '') +
-    `Joriy balans: ${newBalance.toLocaleString('ru-RU')} so'm`);
+    (renewed.length ? `${renewed.length} ta xizmat balansdan avtomatik uzaytirildi. ` : '') +
+    `Joriy balans: ${finalBalance.toLocaleString('ru-RU')} so'm`);
   res.redirect(`/admin/clients/${req.params.id}`);
 });
 
@@ -197,6 +201,9 @@ function svcFields(b) {
     name: (b.name || '').trim(),
     type: b.type === 'sayt' ? 'sayt' : 'bot',
     price: Math.max(0, parseInt(String(b.price).replace(/\D/g, ''), 10) || 0),
+    price_year: Math.max(0, parseInt(String(b.price_year || '').replace(/\D/g, ''), 10) || 0),
+    renew_months: b.renew_months === '12' ? 12 : 1,
+    auto_renew: b.auto_renew ? 1 : 0,
     paid_until: /^\d{4}-\d{2}-\d{2}$/.test(b.paid_until) ? b.paid_until : today(),
     stop_cmd: (b.stop_cmd || '').trim() || null,
     start_cmd: (b.start_cmd || '').trim() || null,
@@ -207,8 +214,10 @@ router.post('/services', (req, res) => {
   const f = svcFields(req.body);
   if (!f.name) { req.flash('error', 'Nomini kiriting'); return res.redirect(back(req, '/admin')); }
   if (!db.prepare('SELECT 1 FROM clients WHERE id = ?').get(req.body.client_id)) { req.flash('error', 'Mijoz topilmadi'); return res.redirect('/admin/clients'); }
-  db.prepare('INSERT INTO services (client_id, name, type, price, paid_until, stop_cmd, start_cmd) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .run(req.body.client_id, f.name, f.type, f.price, f.paid_until, f.stop_cmd, f.start_cmd);
+  if (!f.price_year) f.renew_months = 1;
+  db.prepare(`INSERT INTO services (client_id, name, type, price, price_year, renew_months, auto_renew, paid_until, stop_cmd, start_cmd)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(req.body.client_id, f.name, f.type, f.price, f.price_year, f.renew_months, f.auto_renew, f.paid_until, f.stop_cmd, f.start_cmd);
   req.flash('success', "Xizmat qo'shildi");
   res.redirect(`/admin/clients/${req.body.client_id}`);
 });
@@ -221,8 +230,9 @@ router.get('/services/:id', (req, res) => {
 
 router.post('/services/:id', (req, res) => {
   const f = svcFields(req.body);
-  db.prepare('UPDATE services SET name=?, type=?, price=?, paid_until=?, stop_cmd=?, start_cmd=? WHERE id=?')
-    .run(f.name, f.type, f.price, f.paid_until, f.stop_cmd, f.start_cmd, req.params.id);
+  if (!f.price_year) f.renew_months = 1;
+  db.prepare('UPDATE services SET name=?, type=?, price=?, price_year=?, renew_months=?, auto_renew=?, paid_until=?, stop_cmd=?, start_cmd=? WHERE id=?')
+    .run(f.name, f.type, f.price, f.price_year, f.renew_months, f.auto_renew, f.paid_until, f.stop_cmd, f.start_cmd, req.params.id);
   req.flash('success', 'Saqlandi');
   res.redirect(`/admin/services/${req.params.id}`);
 });
@@ -253,7 +263,7 @@ router.post('/services/:id/extend', async (req, res) => {
   if (!s) return res.redirect('/admin/services');
   if (req.body.record === '1') {
     const r = db.prepare("INSERT INTO payments (client_id, service_id, months, amount, comment, status, admin_note) VALUES (?, ?, ?, ?, 'Admin tomonidan', 'pending', 'Qo''lda')")
-      .run(s.client_id, s.id, months, s.price * months);
+      .run(s.client_id, s.id, months, billing.priceFor(s, months));
     await billing.approvePayment(r.lastInsertRowid, "Qo'lda qo'shildi");
   } else {
     await billing.extendService(s.id, months);

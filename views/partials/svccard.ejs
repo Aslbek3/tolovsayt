@@ -19,7 +19,7 @@
     <div class="ico <%= s.type === 'sayt' ? 'ico-site' : 'ico-bot' %>"><%= s.type === 'sayt' ? '🌐' : '🤖' %></div>
     <div class="nm">
       <b><%= s.name %></b>
-      <div class="sub"><b><%= u.money(s.price) %></b> / oy</div>
+      <div class="sub"><b><%= u.money(s.renew_months === 12 && s.price_year > 0 ? s.price_year : s.price) %></b> / <%= s.renew_months === 12 && s.price_year > 0 ? 'yil' : 'oy' %><% if (s.auto_renew) { %> · 🔄 avto<% } %></div>
     </div>
     <%- include('badge', { s: s }) %>
   </div>

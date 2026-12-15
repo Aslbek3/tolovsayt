@@ -91,19 +91,33 @@ if (!hasBalance) db.exec('ALTER TABLE clients ADD COLUMN balance INTEGER NOT NUL
 const hasSessVer = db.prepare("SELECT 1 FROM pragma_table_info('clients') WHERE name = 'session_ver'").get();
 if (!hasSessVer) db.exec('ALTER TABLE clients ADD COLUMN session_ver INTEGER NOT NULL DEFAULT 0');
 
+// Tariflar va avto-uzaytirish ustunlari (eski bazalarga xavfsiz qo'shiladi):
+//   price_year   — yillik narx (0 = yillik tarif yo'q, 12 oy = price * 12)
+//   renew_months — avto-uzaytirish davri: 1 (oylik) yoki 12 (yillik)
+//   auto_renew   — 1 bo'lsa muddat tugaganda balansdan avtomatik yechiladi
+function addColumn(table, col, def) {
+  const has = db.prepare(`SELECT 1 FROM pragma_table_info('${table}') WHERE name = ?`).get(col);
+  if (!has) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+}
+addColumn('services', 'price_year', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('services', 'renew_months', 'INTEGER NOT NULL DEFAULT 1');
+addColumn('services', 'auto_renew', 'INTEGER NOT NULL DEFAULT 1');
+
 const defaults = {
   site_name: "Server to'lovlari",
   card_number: '8600 0000 0000 0000',
   card_holder: 'Ism Familiya',
   card_bank: 'Uzcard',
   grace_days: '3',
-  remind_days: '5,3,1,0',
+  remind_days: '3,1',
   pay_note: "To'lovni amalga oshirgach, chek (skrinshot) rasmini yuklang. Admin tasdiqlagach muddat avtomatik uzayadi.",
   // Mijoz sahifalarida "admin bilan bog'lanish" havolasi uchun
   admin_contact: '@Coder_uzzz',
 };
 const insDef = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
 for (const [k, v] of Object.entries(defaults)) insDef.run(k, v);
+// Eski standart qiymat (admin o'zgartirmagan bo'lsa) yangi standartga — 3 va 1 kun oldin
+db.prepare("UPDATE settings SET value = '3,1' WHERE key = 'remind_days' AND value = '5,3,1,0'").run();
 
 function getSetting(key) {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
