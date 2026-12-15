@@ -235,6 +235,7 @@
           badge +
         '</div>' +
         '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+        (s.manageable ? '<a class="c-manage" href="#/manage/' + s.id + '">⚙️ Holat, restart va loglar</a>' : '') +
         '<div class="ft">' +
           '<div class="when">' + leftText + ' · <b>' + fmtDate(s.paid_until) + '</b> gacha</div>' +
           (pend ? '' : ('<a class="btn" href="#/pay/' + s.id + '">To\'lash</a>')) +
@@ -742,6 +743,19 @@
     if (!session.linked) { renderLink(); return; }
 
     var path = parseRoute();
+    // O'z botini boshqarish ekrani — public/app/manage.js, birinchi ochilganda yuklanadi
+    var mg = path.match(/^\/manage\/(\d+)$/);
+    if (mg) {
+      var open = function () { window.MiniManage(Number(mg[1]), { root: root, api: api, esc: esc, toast: toast, tabbar: tabbar, tg: tg }); };
+      if (window.MiniManage) return open();
+      renderLoading();
+      var sc = document.createElement('script');
+      sc.src = '/static/app/manage.js';
+      sc.onload = open;
+      sc.onerror = function () { renderErrorScreen("Sahifa yuklanmadi. Qayta urinib ko'ring."); };
+      document.head.appendChild(sc);
+      return;
+    }
     if (path === '/') return renderDashboard();
     if (path === '/payments') return renderPayments();
     if (path === '/profile') return renderProfile();
