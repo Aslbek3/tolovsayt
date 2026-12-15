@@ -1,0 +1,22 @@
+/* Server monitoringi sahifasi (/admin/monitor) */
+.mon-live { display: inline-flex; align-items: center; gap: 4px; }
+.mon-live.off { opacity: .5; }
+.mon-live:not(.off) { color: var(--ok); }
+.mon-down { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--danger); background: var(--danger-bg); border-radius: var(--r-pill); padding: 2px 8px; vertical-align: middle; letter-spacing: 0; }
+.mon-sm { font-size: 17px !important; }
+.mon-bar { height: 5px; border-radius: var(--r-pill); background: var(--surface-2, var(--line)); overflow: hidden; margin: 7px 0 4px; }
+.mon-bar i { display: block; height: 100%; border-radius: inherit; background: var(--ok); transition: width .4s; }
+.mon-bar.amber i { background: var(--warn); }
+.mon-bar.red i { background: var(--danger); }
+.mon-table td { vertical-align: middle; }
+.mon-row-bad td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+.mon-actions { gap: 6px; flex-wrap: nowrap; }
+.mon-actions form { margin: 0; }
+.mon-check { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-weight: 600; margin: 0 0 10px !important; }
+.mon-check input { width: auto; margin: 0; }
+.mon-cols3 { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 860px) { .mon-cols3 { grid-template-columns: 1fr; } .mon-actions { flex-wrap: wrap; } }
+.mon-log { max-height: 60vh; font-size: 12px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+.mon-log-err { color: var(--danger); }
+@media (max-width: 560px) { .mon-stats { grid-template-columns: 1fr 1fr; } .mon-stats .stat b { font-size: 18px; } }
+.mon-logform { flex-wrap: nowrap; } .mon-logform select { width: auto; margin: 0; }

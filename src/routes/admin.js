@@ -359,4 +359,7 @@ router.post('/run-check', async (req, res) => {
   res.redirect('/admin');
 });
 
+// ---------- Server monitoringi (pm2: holat, CPU, xotira, loglar) ----------
+router.use('/monitor', require('./monitor'));
+
 module.exports = router;

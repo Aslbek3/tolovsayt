@@ -67,6 +67,8 @@ app.use('/tg', require('./routes/tg').router);
 app.get('/app', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'app', 'index.html')));
 app.get('/admin-app', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'admin-app', 'index.html')));
 
+// Sidebar'dagi monitoring belgisi uchun (oxirgi fon tekshiruvidagi muammolar soni)
+app.use('/admin', (req, res, next) => { res.locals.monitorDown = require('./monitor').downCount(); next(); });
 app.use('/admin', require('./routes/admin'));
 app.use('/', require('./routes/client'));
 
@@ -91,3 +93,5 @@ cron.schedule('0 3 * * *', () => backup.backupNow().then(f => console.log('💾 
 setTimeout(() => billing.dailyCheck().catch(console.error), 10000);
 
 tg.startPolling();
+// Server monitoringi: pm2 jarayonlari va sayt manzillarini fonda tekshirish
+require('./monitor').start();

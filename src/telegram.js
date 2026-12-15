@@ -142,6 +142,8 @@ async function notifyAdminTopup(t) {
 
 async function handleUpdate(u) {
   const billing = require('./billing');
+  // Server monitoringi: /holat, restart, loglar tugmalari (faqat adminlar) — src/monitorBot.js
+  if (await require('./monitorBot').handle(u, { send, call, isAdmin: id => ADMIN_CHAT_IDS.includes(String(id)) })) return;
 
   if (u.message && u.message.text) {
     const chatId = String(u.message.chat.id);

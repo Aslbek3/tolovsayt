@@ -92,6 +92,21 @@ Buyruq natijasi xizmat sahifasida "Oxirgi buyruq natijasi" bo'limida ko'rinadi. 
 
 ---
 
+## Server monitoringi (`/admin/monitor`)
+
+Panelning **Monitoring** bo'limida serverdagi barcha pm2 jarayonlari (sayt va botlar) ko'rinadi: ishlayaptimi, CPU, xotira, ishlash vaqti, restartlar soni, oxirgi loglar. Har bir jarayonni shu yerdan 🔄 qayta ishga tushirish, ⏹ to'xtatish, ▶ yoqish mumkin. Sahifa har 10 soniyada o'zi yangilanadi. Yuqorida server CPU, RAM va disk bandligi.
+
+- **Xizmatni bog'lash:** xizmat sahifasidagi "Monitoring" bo'limida pm2 nomini yozing (bo'sh qolsa `pm2 stop shop_bot` kabi buyruqdan o'zi oladi). Sayt bo'lsa manzilini ham yozing — har daqiqada ochib ko'riladi.
+- **Telegram ogohlantirishlari:** jarayon to'xtasa/yiqilsa, pm2 uni qayta-qayta yoqayotgan bo'lsa (crash), sayt 2 daqiqa ochilmasa, xotira/CPU/disk chegaradan oshsa — adminga xabar (xato logining oxiri va 🔄/📄 tugmalari bilan). Tuzalganda yana bir xabar. To'lov uchun to'xtatilgan xizmatlar haqida xabar kelmaydi.
+- **Avto-restart:** tushib qolgan jarayon avtomatik qayta ishga tushiriladi (soatiga ko'pi bilan 3 marta).
+- **Mijozga xabar:** avto-restart yordam bermasa, mijozga "texnik ishlar olib borilmoqda", tiklanganda "yana ishlayapti" xabari boradi.
+- **Botdan:** admin chatda `/holat` — barcha jarayonlar holati, tanlab restart, to'xtatish, oxirgi loglarni ko'rish.
+- Sozlamalar (yoqish/o'chirish, chegaralar, e'tiborsiz jarayonlar) Monitoring sahifasining pastida.
+
+`.env` (ixtiyoriy): `PM2_BIN` — pm2 to'liq yo'li (PATH da bo'lmasa), `MONITOR_INTERVAL=60` — tekshiruv oralig'i (soniya), `MONITOR_DISABLED=1` — o'chirish. Panel pm2 jarayonlarni ishga tushirgan foydalanuvchi nomidan ishlashi kerak (bir xil `pm2 list`).
+
+---
+
 ## Foydali
 - Ma'lumotlar bazasi: `data/db.sqlite`. Har kuni 03:00 da avtomatik nusxa `data/backups/` ga olinadi (oxirgi 14 kun). Bu nusxalar shu serverda turadi — vaqti-vaqti bilan boshqa joyga ham ko'chirib qo'ying.
 - Testlar: `npm test` (vaqtinchalik bazada ishlaydi, haqiqiy bazaga tegmaydi).

@@ -19,6 +19,7 @@
     { href: '/admin', ic: '📊', label: 'Panel', on: ap === '/admin' },
     { href: '/admin/clients', ic: '👥', label: 'Mijozlar', on: ap.startsWith('/admin/clients') },
     { href: '/admin/services', ic: '🧩', label: 'Xizmatlar', on: ap.startsWith('/admin/services') },
+    { href: '/admin/monitor', ic: (typeof monitorDown !== 'undefined' && monitorDown) ? '🔴' : '🖥️', label: 'Monitoring', on: ap.startsWith('/admin/monitor') },
     { href: '/admin/payments', ic: '🧾', label: "To'lovlar", on: ap.startsWith('/admin/payments') },
     { href: '/admin/topups', ic: '💰', label: "Pul qo'shish", on: ap.startsWith('/admin/topups') },
     { href: '/admin/settings', ic: '⚙️', label: 'Sozlamalar', on: ap.startsWith('/admin/settings') },

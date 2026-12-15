@@ -36,4 +36,27 @@
     </form>
   </div>
 </div>
+
+<%# Monitoring: pm2 jarayoni va sayt manzili. pm2 nomi bo'sh bo'lsa to'xtatish/yoqish buyrug'idan olinadi %>
+<% const _autoPm2 = ((service.stop_cmd || service.start_cmd || '').match(/\bpm2\s+(?:stop|start|restart|reload|delete)\s+["']?([^\s"';&|]+)/) || [])[1] || ''; %>
+<div class="card" id="monitoring">
+  <div class="row between"><h2>🖥️ Monitoring</h2><a class="small" href="/admin/monitor">Barcha jarayonlar →</a></div>
+  <p class="muted small">Ishlamay qolsa yoki sayt ochilmasa Telegramga xabar keladi. Holat, CPU, xotira va loglar "Monitoring" bo'limida.</p>
+  <form method="post" action="/admin/monitor/service/<%= service.id %>">
+    <div class="cols">
+      <div>
+        <label>pm2 jarayon nomi</label>
+        <input name="pm2_name" value="<%= service.pm2_name || '' %>" placeholder="<%= _autoPm2 || 'shop_bot' %>">
+        <p class="muted micro"><%= _autoPm2 && !service.pm2_name ? `Bo'sh qoldirilsa buyruqdan olinadi: ${_autoPm2}` : '"pm2 list" dagi nom' %></p>
+      </div>
+      <div>
+        <label>Sayt manzili (tekshirish uchun, ixtiyoriy)</label>
+        <input name="check_url" value="<%= service.check_url || '' %>" placeholder="https://shop.uz" inputmode="url">
+        <p class="muted micro">Har daqiqada ochib ko'riladi. Bot uchun bo'sh qoldiring.</p>
+      </div>
+    </div>
+    <button class="btn sm" style="margin-top:6px">Saqlash</button>
+    <% if (service.pm2_name || _autoPm2) { %><a class="btn sm ghost" style="margin-top:6px" href="/admin/monitor/p/<%= encodeURIComponent(service.pm2_name || _autoPm2) %>/logs">📄 Loglar</a><% } %>
+  </form>
+</div>
 <%- include('../partials/footer') %>
