@@ -25,6 +25,9 @@
   </div>
 
   <div class="bar"><i style="width: <%= pct %>%"></i></div>
+  <% if (s.client_control !== 0 && (s.pm2_name || /\bpm2\s/.test(s.stop_cmd || s.start_cmd || ''))) { %>
+    <a class="c-manage" href="/xizmat/<%= s.id %>">⚙️ Holat, restart va loglar</a>
+  <% } %>
 
   <div class="ft">
     <div class="when"><%= leftText %> · <b><%= u.fmtDate(s.paid_until) %></b> gacha</div>

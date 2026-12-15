@@ -436,3 +436,7 @@ body.c-app {
 .c-login .box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px; box-shadow: var(--shadow-2); }
 .c-login .help { text-align: center; font-size: 13px; color: var(--muted); margin-top: 16px; line-height: 1.6; }
 .c-login .help a { font-weight: 600; }
+
+/* Xizmat kartasidagi "boshqarish" havolasi (/xizmat/:id) */
+.c-manage { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--brand); text-decoration: none; }
+.c-manage:hover { text-decoration: underline; }
