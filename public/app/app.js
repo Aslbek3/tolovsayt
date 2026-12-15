@@ -246,7 +246,7 @@
           ? ('<div class="c-pending"><span class="dot"></span><span>Chek tekshirilmoqda · ' + money(pend.amount) + '</span></div>')
           : '') +
         // Boshqa mijozga o'tkazish (public/app/transfer.js)
-        '<div style="margin-top:8px;text-align:right"><a class="muted small" style="text-decoration:none" href="#/transfer/' + s.id + '">🔁 Boshqa mijozga o\'tkazish</a></div>' +
+        '<div class="c-svc-more"><a href="#/transfer/' + s.id + '">' + icon('swap') + 'Boshqa mijozga o\'tkazish</a></div>' +
       '</div>';
   }
 
@@ -778,7 +778,7 @@
   }
 
   // Alohida ekran fayllari uchun (public/app/transfer.js)
-  window.MiniApp = { api: api, esc: esc, fmtDate: fmtDate, toast: toast, getSession: function () { return session; }, reload: function () { return loadSession(true); } };
+  window.MiniApp = { icon: icon, api: api, esc: esc, fmtDate: fmtDate, toast: toast, getSession: function () { return session; }, reload: function () { return loadSession(true); } };
 
   window.addEventListener('hashchange', function () {
     if (!session) { boot(); return; }

@@ -1,13 +1,13 @@
 <%- include('../partials/chead', { flow: true }) %>
 
 <div class="flow-head">
-  <a class="back" href="<%= step === 'confirm' ? '/transfer/' + service.id : '/' %>" aria-label="Orqaga">←</a>
+  <a class="back" href="<%= step === 'confirm' ? '/transfer/' + service.id : '/' %>" aria-label="Orqaga"><%- u.icon('back') %></a>
   <h1><%= step === 'confirm' ? 'Tasdiqlash' : "Boshqa mijozga o'tkazish" %></h1>
 </div>
 
 <div class="c-svc">
   <div class="hd">
-    <div class="ico <%= service.type === 'sayt' ? 'ico-site' : 'ico-bot' %>"><%= service.type === 'sayt' ? '🌐' : '🤖' %></div>
+    <div class="ico <%= service.type === 'sayt' ? 'ico-site' : 'ico-bot' %>"><%- u.icon(service.type === 'sayt' ? 'globe' : 'bot') %></div>
     <div class="nm">
       <b><%= service.name %></b>
       <div class="sub"><%= u.fmtDate(service.paid_until) %> gacha to'langan</div>
@@ -18,13 +18,13 @@
 
 <% if (blocked) { %>
   <div class="c-notice warn" style="margin-top:16px">
-    <span class="ic">⏳</span>
+    <span class="ic"><%- u.icon('clock') %></span>
     <div class="bd"><b>Hozircha o'tkazib bo'lmaydi</b><%= blocked %></div>
   </div>
   <a class="btn ghost full" href="/">Asosiy sahifaga</a>
 <% } else if (step === 'form') { %>
   <div class="c-notice info" style="margin-top:16px">
-    <span class="ic">🔁</span>
+    <span class="ic"><%- u.icon('swap') %></span>
     <div class="bd">
       <b>Qanday ishlaydi</b>
       Xizmat to'langan muddati bilan birga boshqa mijozning kabinetiga o'tadi. Keyingi to'lovlar undan bo'ladi,
@@ -50,7 +50,7 @@
   </div>
 
   <div class="c-notice warn">
-    <span class="ic">⚠️</span>
+    <span class="ic"><%- u.icon('alert') %></span>
     <div class="bd">
       <b>Diqqat, buni ortga qaytarib bo'lmaydi</b>
       "<%= service.name %>" <%= to.name %> ga o'tadi. Qaytarib olish uchun u sizga o'zi qayta o'tkazishi kerak bo'ladi.

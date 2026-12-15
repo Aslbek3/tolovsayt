@@ -500,3 +500,12 @@ body.c-app {
 @media (min-width: 760px) {
   .c-head .tools .theme-toggle { display: none; }
 }
+
+/* Xizmat kartasi ostidagi qo'shimcha havola (boshqa mijozga o'tkazish) */
+.c-svc-more { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); text-align: right; }
+.c-svc-more a {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px;
+  font-size: 12.5px; font-weight: 700; color: var(--muted);
+}
+.c-svc-more a:hover { color: var(--brand); }
+.c-svc-more a .i { width: 14px; height: 14px; }
