@@ -163,6 +163,15 @@ h3 { font-size: 15px; margin: 0 0 8px; }
   box-shadow: var(--shadow-1);
   flex: none;
 }
+/* Brend belgisi — ko'k fondagi oq bank kartasi (favicon bilan bir xil SVG).
+   .logo (sarlavha), .mark (mijoz/Mini App kirish), .adm-login-mark (admin kirish) */
+.logo svg, .mark svg, .adm-login-mark svg { display: block; width: 100%; height: 100%; }
+.logo svg .stripe, .mark svg .stripe, .adm-login-mark svg .stripe { fill: var(--brand); }
+.adm-login-mark {
+  width: 52px; height: 52px; margin: 0 auto 12px;
+  border-radius: 15px; background: var(--brand);
+  box-shadow: var(--shadow-2, var(--shadow-1));
+}
 
 nav { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
 
@@ -389,6 +398,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
   overflow-y: auto;
 }
 .adm-sidebar.open { transform: translateX(0); box-shadow: var(--shadow-3); }
+.adm-sidebar-in { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .adm-sidebar .brand { padding: 6px 8px 18px; }
 
 .adm-nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
@@ -409,9 +419,22 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
   .adm-topbar { display: flex; }
 }
 @media (min-width: 960px) {
-  .adm-sidebar { transform: none !important; box-shadow: none !important; }
+  /* Desktop: sidebar oqimdagi ustun — oq fon sahifa oxirigacha cho'ziladi,
+     ichki qismi esa yopishqoq (sticky), aylantirganda menyu doim ko'rinadi */
+  body.adm-shell { display: grid; grid-template-columns: 254px minmax(0, 1fr); min-height: 100vh; }
+  .adm-sidebar {
+    position: relative; top: auto; left: auto; bottom: auto; z-index: auto;
+    grid-column: 1; grid-row: 1;
+    transform: none !important; box-shadow: none !important; transition: none;
+    padding: 0; overflow: visible; display: block;
+  }
+  .adm-sidebar-in {
+    position: sticky; top: 0;
+    height: 100vh; overflow-y: auto;
+    padding: 14px 12px 16px;
+  }
   .adm-overlay { display: none !important; }
-  main.adm-main { margin-left: 254px; }
+  main.adm-main { grid-column: 2; grid-row: 1; width: 100%; margin-left: auto; margin-right: auto; }
 }
 
 /* ------------------------------------------------- bosh sahifa statistikasi */
@@ -419,10 +442,27 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
    ishlatilmaydi) — shuning uchun kattaroq, aniqroq ko'rinish uchun shu
    yerda to'g'ridan-to'g'ri KENGAYTIRAMIZ (eski qatorlar o'chirilmaydi,
    faqat quyidagi qoidalar keyinroq kelgani uchun ustidan yoziladi). */
-.stats { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
-.stat { padding: 16px 18px; }
+.stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.stat { padding: 16px 18px; min-width: 0; }
 .stat span { font-size: 12.5px; }
-.stat b { font-size: 24px; margin-top: 5px; }
+.stat b { font-size: 24px; margin-top: 5px; overflow-wrap: anywhere; }
+/* Qiymat ichidagi <span> (masalan "faol / to'xtatilgan") yorliq uslubini olmasin */
+.stat b span { display: inline; font: inherit; color: inherit; letter-spacing: inherit; }
+/* Mobil: 2 ustunli ixcham plitkalar — kutilayotgan to'lovlar tezroq ko'rinsin */
+@media (max-width: 640px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .stat { padding: 10px 12px; }
+  .stat > span { font-size: 11.5px; line-height: 1.3; display: block; }
+  .stat b { font-size: 17px; margin-top: 3px; }
+}
+
+/* Mijoz sahifasi: sana maydoni yonidagi DD.MM.YYYY ko'rinishi */
+.date-hint { white-space: nowrap; }
+
+/* Xavfli zona (mijozni o'chirish) — sahifa oxirida alohida */
+.card.danger-zone { border-color: var(--danger-line); }
+.card.danger-zone h2 { color: var(--danger); }
+.card.danger-zone p { margin: 0 0 12px; }
 
 /* --------------------------------------------- admin jadvallari — ixcham sayqal */
 /* Faqat .adm-main ichida — mijoz sahifalariga (profile/payments) taʼsir qilmasin */

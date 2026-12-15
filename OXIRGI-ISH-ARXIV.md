@@ -1,3 +1,22 @@
+## 2026-12-15 — Audit tuzatishlari (xavfsizlik, buglar, dizayn)
+
+- **Xavfsizlik:** admin sessiyalari endi serverda (`admin_sessions` jadvali, 12 soat) — logoutdan keyin eski cookie ishlamaydi.
+  `helmet` qo'shildi (clickjacking himoyasi `frame-ancestors`, Telegram domenlari ruxsat etilgan; `X-Powered-By` o'chirildi).
+  Xato sahifasi ichki xato matnini ko'rsatmaydi. Parol endi flash xabarga (cookie ichiga) yozilmaydi.
+  Mijoz paroli almashganda `clients.session_ver` oshadi va eski sessiyalar bekor bo'ladi.
+- **Kutubxonalar:** multer 2, node-cron 4 (npm audit: 0 zaiflik).
+- **Chek yuklash:** fayl turi boshidagi baytlar bo'yicha tekshiriladi; bitta xizmatga bitta pending chek;
+  3 tadan ortiq pending topup yo'q; kuniga 10 ta yuklash (`src/limits.js`). Rad etilgan fayl diskdan o'chiriladi.
+- **Buglar:** topup summasi "abc"/500 bo'lsa endi xato beradi; to'xtatish buyrug'i xato bersa xizmat
+  "to'xtatilgan" deb belgilanmaydi; Telegram xabarlari escape qilinadi va yetib bormasa admin biladi;
+  admin kontakti sozlamadan olinadi; tasdiqlash va balansdan to'lash tranzaksiyada.
+- **Zaxira:** har kuni 03:00 `data/backups/` (14 kun).
+- **Testlar:** `npm test` (`test/billing.test.js`, `DB_PATH` bilan vaqtinchalik baza).
+- **Dizayn:** ₿ logotip almashtirildi, admin panelda telefon/sana formatlangan, sidebar to'liq balandlikda,
+  statistika kartalari 3x2 / mobilda 2 ustun, "Mijozni o'chirish" alohida "Xavfli zona"da.
+- **Diqqat (deploy):** yangilangandan keyin adminlar bir marta qaytadan kirishi kerak (eski sessiya formati bekor).
+  Deploy: `git pull && npm install && pm2 restart obuna-tolov`.
+
 ## 2026-11-03 — Mijoz (user) tarafdagi "include is not a function" xatosi ham tuzatildi
 
 Yuqoridagi tuzatish faqat admin tarafini yopgan edi — xuddi shu EJS "tuzoq"

@@ -9,11 +9,11 @@
 <% } %>
 
 <div class="stats">
+  <div class="stat"><span>Kutilayotgan to'lovlar</span><b style="color:var(--amber)"><%= stats.pending %></b></div>
   <div class="stat"><span>Oylik daromad (faol)</span><b><%= u.money(stats.monthly) %></b></div>
   <div class="stat"><span>Shu oy tushgan</span><b><%= u.money(stats.thisMonth) %></b></div>
   <div class="stat"><span>Mijozlar</span><b><%= stats.clients %></b></div>
   <div class="stat"><span>Faol / to'xtatilgan</span><b><%= stats.active %> / <span style="color:var(--red)"><%= stats.suspended %></span></b></div>
-  <div class="stat"><span>Kutilayotgan to'lovlar</span><b style="color:var(--amber)"><%= stats.pending %></b></div>
   <div class="stat"><span>Mijozlar balansi (jami)</span><b><%= u.money(stats.totalBalance) %></b></div>
 </div>
 

@@ -1,6 +1,6 @@
 <tr>
-  <td>#<%= t.id %><div class="muted small"><%= t.created_at %></div></td>
-  <td><a href="/admin/clients/<%= t.client_id %>"><%= t.client_name %></a><div class="muted small">+<%= t.phone %></div></td>
+  <td>#<%= t.id %><div class="muted small"><%= u.fmtDate(t.created_at) %> <%= String(t.created_at || '').slice(11, 16) %></div></td>
+  <td><a href="/admin/clients/<%= t.client_id %>"><%= t.client_name %></a><div class="muted small"><%= u.fmtPhone(t.phone) %></div></td>
   <td><b><%= u.money(t.amount) %></b><% if (t.comment) { %><div class="muted small"><%= t.comment %></div><% } %></td>
   <td>
     <% if (t.receipt_path) { %>

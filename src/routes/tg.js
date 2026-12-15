@@ -5,6 +5,7 @@ const { db, getSettings } = require('../db');
 const { requireTgAuth } = require('../miniapp');
 const billing = require('../billing');
 const upload = require('./upload');
+const limits = require('../limits');
 const tg = require('../telegram');
 const { fmtPhone } = require('../utils');
 
@@ -25,10 +26,16 @@ function requireLinkedClient(req, res, next) {
   next();
 }
 
-// Multer xatosini (masalan, ruxsat etilmagan fayl turi) JSON ko'rinishida qaytaradigan yordamchi
+// Multer xatosini (masalan, ruxsat etilmagan fayl turi) JSON ko'rinishida qaytaradigan yordamchi.
+// Foydalanuvchiga ko'rinadigan xatolar 200 + { ok:false, error } bilan qaytadi —
+// Mini App (app.js) shu `error` matnini toast qilib ko'rsatadi.
 function uploadReceipt(req, res, next) {
   upload.single('receipt')(req, res, err => {
-    if (err) return res.status(400).json({ error: err.message || 'upload_error' });
+    if (err) return res.json({ ok: false, error: err.code === 'LIMIT_FILE_SIZE' ? 'Fayl 8 MB dan katta' : (err.message || 'Faylni yuklab bo\'lmadi') });
+    if (req.file && !upload.looksValid(req.file.path)) {
+      upload.removeFile(req.file);
+      return res.json({ ok: false, error: 'Fayl buzilgan yoki rasm/PDF emas. Chekning skrinshotini yuklang.' });
+    }
     next();
   });
 }
@@ -132,8 +139,10 @@ router.post('/pay-balance', requireLinkedClient, async (req, res) => {
 router.post('/pay-receipt', requireLinkedClient, uploadReceipt, (req, res) => {
   const service = db.prepare('SELECT * FROM services WHERE id = ? AND client_id = ?')
     .get(req.body.serviceId, req.client.id);
-  if (!service) return res.status(404).json({ error: 'not_found' });
-  if (!req.file) return res.status(400).json({ error: 'no_file' });
+  if (!service) { upload.removeFile(req.file); return res.status(404).json({ error: 'not_found' }); }
+  if (!req.file) return res.json({ ok: false, error: 'Chek rasmini yuklang' });
+  const limitErr = limits.paymentUploadError(req.client.id, service.id);
+  if (limitErr) { upload.removeFile(req.file); return res.json({ ok: false, error: limitErr }); }
 
   const months = Math.min(12, Math.max(1, parseInt(req.body.months, 10) || 1));
   const amount = service.price * months;
@@ -152,9 +161,12 @@ router.post('/pay-receipt', requireLinkedClient, uploadReceipt, (req, res) => {
 
 // Chek yuklab hisobni to'ldirish (src/routes/client.js POST /topup bilan bir xil mantiq)
 router.post('/topup-receipt', requireLinkedClient, uploadReceipt, async (req, res) => {
-  const amount = Math.max(1000, parseInt(String(req.body.amount).replace(/\D/g, ''), 10) || 0);
-  if (!req.body.amount || !amount) return res.status(400).json({ error: 'invalid_amount' });
-  if (!req.file) return res.status(400).json({ error: 'no_file' });
+  const fail = error => { upload.removeFile(req.file); res.json({ ok: false, error }); };
+  const amount = limits.parseAmount(req.body.amount);
+  if (!amount) return fail("To'g'ri summa kiriting (kamida 1 000 so'm)");
+  if (!req.file) return fail('Chek rasmini yuklang');
+  const limitErr = limits.topupUploadError(req.client.id);
+  if (limitErr) return fail(limitErr);
 
   const comment = (req.body.comment || '').slice(0, 500) || null;
   const r = await billing.requestTopup(req.client.id, amount, req.file.path, comment);

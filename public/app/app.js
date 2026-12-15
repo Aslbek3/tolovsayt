@@ -276,7 +276,7 @@
   function renderLink(err) {
     root.innerHTML = '' +
       '<div class="screen"><div class="c-link-screen">' +
-        '<div class="mark">₿</div>' +
+        '<div class="mark"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="6" y="10" width="20" height="13" rx="2.5" fill="#fff"/><rect class="stripe" x="6" y="13.5" width="20" height="3"/></svg></div>' +
         '<h1>Xush kelibsiz</h1>' +
         '<p>Kabinetga kirish uchun hisobingizni ulang. Tugmani bosing — Telegram botiga qaytib, so\'ralganda raqamingizni yuboring.</p>' +
         '<button class="btn full" id="link-btn" type="button">📱 Hisobni ulash</button>' +
