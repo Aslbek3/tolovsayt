@@ -4,7 +4,7 @@
 // xizmat hech qachon "yo'q" foydalanuvchiga o'tib ketmaydi.
 //
 // Mantiq `db` ni parametr sifatida oladi — testlarda vaqtinchalik bazada sinash uchun.
-const { normPhone } = require('./utils');
+const { normPhone, esc, fmtPhone, fmtDate } = require('./utils');
 
 function ensureSchema(db) {
   db.exec(`CREATE TABLE IF NOT EXISTS service_transfers (
@@ -75,4 +75,25 @@ function maskPhone(p) {
   return m ? `+998 ${m[1]} *** ** ${m[2]}` : '***';
 }
 
-module.exports = { ensureSchema, checkService, findRecipient, transfer, maskPhone };
+// O'tkazishdan keyingi Telegram xabarlari: qabul qiluvchiga, o'tkazuvchiga va adminga.
+// `tg` parametr sifatida — telegram.js ni bu yerda require qilmaslik uchun (testlar tarmoqsiz).
+function notify(tg, r, from) {
+  const s = r.service;
+  const log = e => console.error(e);
+  if (r.to.tg_chat_id) {
+    Promise.resolve(tg.send(r.to.tg_chat_id, `🎁 <b>Sizga xizmat o'tkazildi</b>\n` +
+      `${s.type === 'sayt' ? '🌐' : '🤖'} ${esc(s.name)}\n` +
+      `👤 Kimdan: ${esc(from.name)} (${maskPhone(from.phone)})\n` +
+      `📅 To'langan muddat: ${fmtDate(s.paid_until)} gacha\n` +
+      "Endi u sizning kabinetingizda ko'rinadi, keyingi to'lovlar ham sizdan.")).catch(log);
+  }
+  if (from.tg_chat_id) {
+    Promise.resolve(tg.send(from.tg_chat_id, `✅ <b>${esc(s.name)}</b> xizmati ${esc(r.to.name)} (${maskPhone(r.to.phone)}) ga o'tkazildi.`)).catch(log);
+  }
+  Promise.resolve(tg.sendAdmin(`🔁 <b>Xizmat o'tkazildi</b> (mijozlar o'zi)\n` +
+    `🤖 ${esc(s.name)}\n` +
+    `👤 ${esc(from.name)} · ${fmtPhone(from.phone)}\n` +
+    `➡️ ${esc(r.to.name)} · ${fmtPhone(r.to.phone)}`)).catch(log);
+}
+
+module.exports = { ensureSchema, checkService, findRecipient, transfer, maskPhone, notify };

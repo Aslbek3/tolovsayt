@@ -5,7 +5,6 @@ const bcrypt = require('bcryptjs');
 const rateLimit = require('express-rate-limit');
 const { db } = require('../db');
 const tg = require('../telegram');
-const { esc, fmtPhone, fmtDate } = require('../utils');
 const tr = require('../transfer');
 
 const router = express.Router();
@@ -68,24 +67,9 @@ router.post('/:id/confirm', (req, res) => {
   const r = tr.transfer(db, { serviceId: p.sid, fromClientId: req.client.id, toClientId: p.to });
   if (!r.ok) { req.flash('error', r.error); return res.redirect('/'); }
 
-  const s = r.service;
-  const from = req.client;
-  if (r.to.tg_chat_id) {
-    tg.send(r.to.tg_chat_id, `🎁 <b>Sizga xizmat o'tkazildi</b>\n` +
-      `${s.type === 'sayt' ? '🌐' : '🤖'} ${esc(s.name)}\n` +
-      `👤 Kimdan: ${esc(from.name)} (${tr.maskPhone(from.phone)})\n` +
-      `📅 To'langan muddat: ${fmtDate(s.paid_until)} gacha\n` +
-      'Endi u sizning kabinetingizda ko\'rinadi, keyingi to\'lovlar ham sizdan.').catch(console.error);
-  }
-  if (from.tg_chat_id) {
-    tg.send(from.tg_chat_id, `✅ <b>${esc(s.name)}</b> xizmati ${esc(r.to.name)} (${tr.maskPhone(r.to.phone)}) ga o'tkazildi.`).catch(console.error);
-  }
-  tg.sendAdmin(`🔁 <b>Xizmat o'tkazildi</b> (mijozlar o'zi)\n` +
-    `🤖 ${esc(s.name)}\n` +
-    `👤 ${esc(from.name)} · ${fmtPhone(from.phone)}\n` +
-    `➡️ ${esc(r.to.name)} · ${fmtPhone(r.to.phone)}`).catch(console.error);
+  tr.notify(tg, r, req.client);
 
-  req.flash('success', `"${s.name}" ${r.to.name} ga o'tkazildi`);
+  req.flash('success', `"${r.service.name}" ${r.to.name} ga o'tkazildi`);
   res.redirect('/');
 });
 
