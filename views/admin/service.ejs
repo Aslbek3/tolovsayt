@@ -4,9 +4,9 @@
   <h1><%= service.name %> <%- include('../partials/badge', { s: service }) %></h1>
   <div class="row">
     <% if (service.status === 'active') { %>
-      <form method="post" action="/admin/services/<%= service.id %>/suspend" onsubmit="return confirm('To\'xtatilsinmi?')"><button class="btn red">⛔ To'xtatish</button></form>
+      <form method="post" action="/admin/services/<%= service.id %>/suspend" onsubmit="return confirm('To\'xtatilsinmi?')"><button class="btn red"><%- u.icon('stop') %>To'xtatish</button></form>
     <% } else { %>
-      <form method="post" action="/admin/services/<%= service.id %>/resume"><button class="btn green">▶ Yoqish</button></form>
+      <form method="post" action="/admin/services/<%= service.id %>/resume"><button class="btn green"><%- u.icon('play') %>Yoqish</button></form>
     <% } %>
   </div>
 </div>

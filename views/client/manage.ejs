@@ -46,9 +46,9 @@
 <% if (l) { %>
 <div class="c-section">
   <div class="row between"><div class="cap" style="margin:0">Oxirgi loglar</div>
-    <form method="get" class="row" style="flex-wrap:nowrap"><select name="lines" onchange="this.form.submit()" style="min-height:34px;padding:4px 8px;font-size:13px">
+    <form method="get" class="row" style="flex-wrap:nowrap"><select name="lines" onchange="this.form.submit()" class="cm-lines">
       <% [50, 100, 300, 500].forEach(n => { %><option value="<%= n %>" <%= n === lines ? 'selected' : '' %>><%= n %> qator</option><% }) %>
-    </select><button class="btn sm ghost" type="submit" title="Yangilash">⟳</button></form>
+    </select><button class="btn sm ghost" type="submit" title="Yangilash" aria-label="Yangilash"><%- u.icon('refresh') %></button></form>
   </div>
   <% if (l.err.text) { %>
     <div class="muted micro" style="margin:10px 0 4px"><%- u.icon('alert') %> Xatolar</div>

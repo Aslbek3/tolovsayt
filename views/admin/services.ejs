@@ -8,16 +8,16 @@
     <tbody>
     <% services.forEach(s => { %>
     <tr>
-      <td data-label="Nomi"><a href="/admin/services/<%= s.id %>"><b><%= s.name %></b></a><div class="type"><%= s.type === 'sayt' ? '🌐 sayt' : '🤖 bot' %></div></td>
+      <td data-label="Nomi"><a href="/admin/services/<%= s.id %>"><b><%= s.name %></b></a><div class="type"><%= s.type === 'sayt' ? 'sayt' : 'bot' %></div></td>
       <td data-label="Mijoz"><a href="/admin/clients/<%= s.client_id %>"><%= s.client_name %></a></td>
       <td data-label="Narx"><%= u.money(s.price) %></td>
       <td data-label="Muddat"><%= u.fmtDate(s.paid_until) %></td>
       <td data-label="Holat"><%- include('../partials/badge', { s }) %></td>
       <td data-label="Amal">
         <% if (s.status === 'active') { %>
-          <form class="inline" method="post" action="/admin/services/<%= s.id %>/suspend" onsubmit="return confirm('To\'xtatilsinmi?')"><button class="btn sm ghost">⛔</button></form>
+          <form class="inline" method="post" action="/admin/services/<%= s.id %>/suspend" onsubmit="return confirm('To\'xtatilsinmi?')"><button class="btn sm ghost" title="To'xtatish"><%- u.icon('stop') %><span class="cf-lbl">To'xtatish</span></button></form>
         <% } else { %>
-          <form class="inline" method="post" action="/admin/services/<%= s.id %>/resume"><button class="btn sm ghost">▶</button></form>
+          <form class="inline" method="post" action="/admin/services/<%= s.id %>/resume"><button class="btn sm ghost" title="Yoqish"><%- u.icon('play') %><span class="cf-lbl">Yoqish</span></button></form>
         <% } %>
       </td>
     </tr>

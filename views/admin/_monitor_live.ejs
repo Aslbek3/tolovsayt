@@ -44,12 +44,12 @@
       <td data-label="Amal">
         <div class="row mon-actions">
           <a class="btn sm ghost" href="/admin/monitor/p/<%= encodeURIComponent(p.name) %>/logs"><%- u.icon('logs') %>Loglar</a>
-          <% if (!isSelf) { %><a class="btn sm ghost" href="/admin/monitor/p/<%= encodeURIComponent(p.name) %>/env" title="Sozlamalar (.env): token, kalitlar" aria-label=".env"><%- u.icon('key') %></a><% } %>
-          <form class="inline" method="post" action="/admin/monitor/p/<%= encodeURIComponent(p.name) %>/restart" onsubmit="return confirm('<%= p.name.replace(/[\\'"<>]/g, '') %> qayta ishga tushirilsinmi?')"><button class="btn sm ghost" title="Qayta ishga tushirish" aria-label="Qayta ishga tushirish"><%- u.icon('refresh') %></button></form>
+          <% if (!isSelf) { %><a class="btn sm ghost" href="/admin/monitor/p/<%= encodeURIComponent(p.name) %>/env" title="Sozlamalar (.env): token, kalitlar" aria-label=".env"><%- u.icon('key') %><span class="cf-lbl">.env</span></a><% } %>
+          <form class="inline" method="post" action="/admin/monitor/p/<%= encodeURIComponent(p.name) %>/restart" onsubmit="return confirm('<%= p.name.replace(/[\\'"<>]/g, '') %> qayta ishga tushirilsinmi?')"><button class="btn sm ghost" title="Qayta ishga tushirish" aria-label="Qayta ishga tushirish"><%- u.icon('refresh') %><span class="cf-lbl">Restart</span></button></form>
           <% if (alive(p.status) && !isSelf) { %>
-            <form class="inline" method="post" action="/admin/monitor/p/<%= encodeURIComponent(p.name) %>/stop" onsubmit="return confirm('<%= p.name.replace(/[\\'"<>]/g, '') %> to\'xtatilsinmi?')"><button class="btn sm ghost" title="To'xtatish" aria-label="To'xtatish"><%- u.icon('stop') %></button></form>
+            <form class="inline" method="post" action="/admin/monitor/p/<%= encodeURIComponent(p.name) %>/stop" onsubmit="return confirm('<%= p.name.replace(/[\\'"<>]/g, '') %> to\'xtatilsinmi?')"><button class="btn sm ghost" title="To'xtatish" aria-label="To'xtatish"><%- u.icon('stop') %><span class="cf-lbl">To'xtatish</span></button></form>
           <% } else if (!alive(p.status)) { %>
-            <form class="inline" method="post" action="/admin/monitor/p/<%= encodeURIComponent(p.name) %>/start"><button class="btn sm green" title="Yoqish" aria-label="Yoqish"><%- u.icon('play') %></button></form>
+            <form class="inline" method="post" action="/admin/monitor/p/<%= encodeURIComponent(p.name) %>/start"><button class="btn sm green" title="Yoqish" aria-label="Yoqish"><%- u.icon('play') %><span class="cf-lbl">Yoqish</span></button></form>
           <% } %>
         </div>
       </td>

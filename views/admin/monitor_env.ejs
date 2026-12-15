@@ -22,7 +22,7 @@
       <% } else { %>
         <input id="v_<%= r.key %>" name="val:<%= r.key %>" value="<%= r.value %>" spellcheck="false">
       <% } %>
-      <label class="env-del" title="Kalitni o'chirish"><input type="checkbox" name="del:<%= r.key %>" value="1"> 🗑</label>
+      <label class="env-del" title="Kalitni o'chirish"><input type="checkbox" name="del:<%= r.key %>" value="1"> <%- u.icon('trash') %><span>O'chirish</span></label>
     </div>
     <% }) %>
   </div>
@@ -32,7 +32,7 @@
   <div id="envNew">
     <div class="env-row env-new"><input name="nk" placeholder="KALIT_NOMI" spellcheck="false" pattern="[A-Za-z_][A-Za-z0-9_.]*"><input name="nv" placeholder="qiymat" spellcheck="false"></div>
   </div>
-  <button type="button" class="btn sm ghost" id="envAdd" style="margin-top:8px">+ Yana qator</button>
+  <button type="button" class="btn sm ghost" id="envAdd" style="margin-top:8px"><%- u.icon('plus') %>Yana qator</button>
 
   <label class="mon-check" style="margin-top:18px !important"><input type="checkbox" name="restart" value="1" checked> Saqlagach botni qayta ishga tushirish (yangi qiymatlar kuchga kirishi uchun)</label>
   <p class="muted micro">Eski nusxa <code>.env.bak</code> ga saqlanadi. O'zgargan kalit nomlari (qiymatlarsiz) adminlarga Telegramda xabar qilinadi.</p>

@@ -13,7 +13,7 @@
       <tbody>
       <% clients.forEach(c => { %>
       <tr>
-        <td data-label="Tanlash"><input type="checkbox" name="client_ids" value="<%= c.id %>" style="width:auto" <%= !c.tg_chat_id ? 'disabled title="Telegram ulanmagan"' : '' %>></td>
+        <td data-label="Tanlash" class="cf-check"><input type="checkbox" name="client_ids" value="<%= c.id %>" style="width:auto" <%= !c.tg_chat_id ? 'disabled title="Telegram ulanmagan"' : '' %>></td>
         <td data-label="Ism"><a href="/admin/clients/<%= c.id %>"><b><%= c.name %></b></a></td>
         <td data-label="Telefon"><%= u.fmtPhone(c.phone) %></td>
         <td data-label="Xizmatlar"><%= c.svc_count %><% if (c.suspended) { %> <span class="badge red"><%= c.suspended %> to'xt.</span><% } %></td>
