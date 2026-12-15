@@ -1,17 +1,17 @@
 <%- include('../partials/header') %>
 <link rel="stylesheet" href="/static/monitor.css">
-<a href="/admin/monitor" class="small">← Monitoring</a>
+<a href="/admin/monitor" class="small back-link"><%- u.icon('back') %>Monitoring</a>
 <div class="row between" style="margin-top:8px">
-  <h1>📄 <%= l.proc.name %></h1>
+  <h1><%- u.icon('logs') %><%= l.proc.name %></h1>
   <form method="get" class="row mon-logform">
     <select name="lines" onchange="this.form.submit()">
       <% [50, 150, 500, 2000].forEach(n => { %><option value="<%= n %>" <%= n === l.lines ? 'selected' : '' %>><%= n %> qator</option><% }) %>
     </select>
-    <button class="btn sm ghost">⟳ Yangilash</button>
+    <button class="btn sm ghost"><%- u.icon('refresh') %>Yangilash</button>
   </form>
 </div>
 <div class="card">
-  <div class="row between"><h2>⚠️ Xatolar (stderr)</h2><span class="micro muted"><%= l.proc.errLog %><%= l.err.size ? ' · ' + fmtBytes(l.err.size) : '' %></span></div>
+  <div class="row between"><h2><%- u.icon('alert') %>Xatolar (stderr)</h2><span class="micro muted"><%= l.proc.errLog %><%= l.err.size ? ' · ' + fmtBytes(l.err.size) : '' %></span></div>
   <% if (l.err.error) { %><p class="muted"><%= l.err.error %></p><% } else { %><pre class="mon-log mon-log-err"><%= l.err.text || "Bo'sh" %></pre><% } %>
 </div>
 <div class="card">

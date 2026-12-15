@@ -22,9 +22,9 @@
   <% } %>
   <div class="adm-cardrow-foot">
     <% if (p.status === 'pending') { %>
-      <form class="inline" method="post" action="/admin/payments/<%= p.id %>/approve"><button class="btn sm green">✓ Tasdiqlash</button></form>
+      <form class="inline" method="post" action="/admin/payments/<%= p.id %>/approve"><button class="btn sm green"><%- u.icon('check') %>Tasdiqlash</button></form>
       <form class="inline" method="post" action="/admin/payments/<%= p.id %>/reject" onsubmit="const r=prompt('Rad etish sababi:');if(r===null)return false;this.note.value=r;">
-        <input type="hidden" name="note"><button class="btn sm red">✕ Rad</button>
+        <input type="hidden" name="note"><button class="btn sm red"><%- u.icon('x') %>Rad</button>
       </form>
     <% } else if (p.status === 'approved') { %><span class="badge green">Tasdiqlangan</span>
     <% } else { %><span class="badge red">Rad etilgan</span><% if (p.admin_note) { %><div class="muted small"><%= p.admin_note %></div><% } %><% } %>

@@ -2,7 +2,7 @@
     avtomatik keladi va include() shu tashqi doirani meros qiladi (header.ejs
     da ham xuddi shunday ishlatilgan). %>
 <div class="bank-card">
-  <button type="button" class="cp" data-copy="<%= settings.card_number %>">Nusxalash</button>
+  <button type="button" class="cp" data-copy="<%= settings.card_number %>"><%- u.icon('copy') %>Nusxalash</button>
   <span class="chip" aria-hidden="true"></span>
   <div class="lbl"><%= settings.card_bank %> kartasi</div>
   <div class="num"><%= settings.card_number %></div>

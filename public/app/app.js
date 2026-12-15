@@ -8,11 +8,8 @@
   if (tg) {
     try { tg.ready(); tg.expand(); } catch (e) {}
   }
-  if (tg && tg.themeParams) {
-    try {
-      if (tg.colorScheme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-    } catch (e) {}
-  }
+  // Mavzu (yorug'/qorong'i) — /static/theme.js boshqaradi: Telegram mavzusiga
+  // mos tushadi, foydalanuvchi profil sahifasida o'zi tanlashi ham mumkin.
   try { tg && tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {}
 
   var root = document.getElementById('root');
@@ -55,6 +52,12 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   }
+
+  // SVG ikonka (/static/icons.svg) — nom faqat shu fayldagi literal'lardan keladi
+  function icon(name, cls) {
+    return '<svg class="i' + (cls ? ' ' + cls : '') + '" aria-hidden="true" focusable="false"><use href="/static/icons.svg?v=1#i-' + name + '"></use></svg>';
+  }
+  var THEME_BTN = '<button type="button" class="theme-toggle" data-theme-toggle aria-label="Yorug\' / qorong\'i rejim">' + icon('moon', 't-moon') + icon('sun', 't-sun') + '</button>';
 
   function money(n) {
     return Number(n || 0).toLocaleString('ru-RU').replace(/ /g, ' ') + " so'm";
@@ -206,9 +209,9 @@
     function cls(name) { return name === active ? 'on' : ''; }
     return '' +
       '<nav class="tabbar">' +
-        '<a href="#/" class="' + cls('home') + '"><span class="ic">🏠</span>Asosiy</a>' +
-        '<a href="#/payments" class="' + cls('payments') + '"><span class="ic">🧾</span>To\'lovlar</a>' +
-        '<a href="#/profile" class="' + cls('profile') + '"><span class="ic">👤</span>Profil</a>' +
+        '<a href="#/" class="' + cls('home') + '"><span class="ic">' + icon('home') + '</span>Asosiy</a>' +
+        '<a href="#/payments" class="' + cls('payments') + '"><span class="ic">' + icon('receipt') + '</span>To\'lovlar</a>' +
+        '<a href="#/profile" class="' + cls('profile') + '"><span class="ic">' + icon('user') + '</span>Profil</a>' +
       '</nav>';
   }
 
@@ -228,10 +231,10 @@
     return '' +
       '<div class="c-svc ' + cls + '">' +
         '<div class="hd">' +
-          '<div class="ico ' + (s.type === 'sayt' ? 'ico-site' : 'ico-bot') + '">' + (s.type === 'sayt' ? '🌐' : '🤖') + '</div>' +
+          '<div class="ico ' + (s.type === 'sayt' ? 'ico-site' : 'ico-bot') + '">' + icon(s.type === 'sayt' ? 'globe' : 'bot') + '</div>' +
           '<div class="nm"><b>' + esc(s.name) + '</b><div class="sub"><b>' +
             (s.renew_months === 12 && s.price_year > 0 ? money(s.price_year) + '</b> / yil' : money(s.price) + '</b> / oy') +
-            (s.auto_renew ? ' · 🔄 avto' : '') + '</div></div>' +
+            (s.auto_renew ? ' · ' + icon('refresh') + ' avto' : '') + '</div></div>' +
           badge +
         '</div>' +
         '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
@@ -283,7 +286,7 @@
         '<div class="mark"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="6" y="10" width="20" height="13" rx="2.5" fill="#fff"/><rect class="stripe" x="6" y="13.5" width="20" height="3"/></svg></div>' +
         '<h1>Xush kelibsiz</h1>' +
         '<p>Kabinetga kirish uchun hisobingizni ulang. Tugmani bosing — Telegram botiga qaytib, so\'ralganda raqamingizni yuboring.</p>' +
-        '<button class="btn full" id="link-btn" type="button">📱 Hisobni ulash</button>' +
+        '<button class="btn full" id="link-btn" type="button">' + icon('phone') + 'Hisobni ulash</button>' +
         (err ? ('<div class="err">' + esc(err) + '</div>') : '') +
       '</div></div>';
 
@@ -317,25 +320,25 @@
     var fine = s.services.filter(function (x) { return !(x.status === 'suspended' || daysLeft(x.paid_until) <= 7); });
 
     var html = '<main class="c-wrap">';
-    html += '<div class="c-head"><div><div class="hi">Assalomu alaykum</div><div class="who">' + esc(s.client.name) + '</div></div></div>';
+    html += '<div class="c-head"><div><div class="hi">Assalomu alaykum 👋</div><div class="who">' + esc(s.client.name) + '</div></div><div class="tools">' + THEME_BTN + '</div></div>';
 
     html += '' +
       '<div class="c-balance">' +
-        '<div class="lbl">Balans</div>' +
+        '<div class="lbl">' + icon('wallet') + 'Balans</div>' +
         '<div class="amt">' + money(s.balance) + '</div>' +
         '<div class="sub">' + (s.balance > 0 ? "Xizmatlarga chek yuklamasdan to'lashingiz mumkin" : "Oldindan pul kiritib qo'ysangiz, to'lov bir bosishda bo'ladi") + '</div>' +
-        '<div class="acts"><a class="btn" href="#/topup">+ Hisobni to\'ldirish</a><a class="btn ghost" href="#/payments">Tarix</a></div>' +
+        '<div class="acts"><a class="btn" href="#/topup">' + icon('plus') + 'Hisobni to\'ldirish</a><a class="btn ghost" href="#/payments">' + icon('history') + 'Tarix</a></div>' +
       '</div>';
 
     if (s.next) {
       var n = s.next, nl = n.days_left;
       var nTone = n.suspended || nl < 0 ? 'bad' : (nl <= 3 && !n.covered ? 'warn' : 'info');
       var nWhen = n.suspended ? "to'xtatilgan" : nl < 0 ? ((-nl) + " kun o'tdi") : nl === 0 ? 'bugun' : (nl + ' kun qoldi');
-      var nHint = n.covered ? '🔄 Balansdan avtomatik uzaytiriladi'
-        : n.auto_renew ? ('🔄 Avto-uzaytirish uchun balansda ' + money(n.amount - s.balance) + ' yetmaydi')
+      var nHint = n.covered ? icon('refresh') + ' Balansdan avtomatik uzaytiriladi'
+        : n.auto_renew ? (icon('refresh') + ' Avto-uzaytirish uchun balansda ' + money(n.amount - s.balance) + ' yetmaydi')
         : "Avto-uzaytirish o'chiq — muddatgacha to'lov qiling";
       html += '' +
-        '<div class="c-notice ' + nTone + '"><span class="ic">📅</span><div class="bd">' +
+        '<div class="c-notice ' + nTone + '"><span class="ic">' + icon('calendar') + '</span><div class="bd">' +
           '<b>Obuna tugash sanasi: ' + fmtDate(n.paid_until) + '</b>' +
           esc(n.name) + ' · ' + nWhen + ' · keyingi to\'lov ' + money(n.amount) + ' (' + esc(n.period) + ')' +
           '<div style="margin-top:4px">' + nHint + '</div>' +
@@ -344,7 +347,7 @@
 
     if (s.rejected) {
       html += '' +
-        '<div class="c-notice bad"><span class="ic">⚠️</span><div class="bd">' +
+        '<div class="c-notice bad"><span class="ic">' + icon('alert') + '</span><div class="bd">' +
           '<b>To\'lovingiz rad etildi</b>' +
           esc(s.rejected.service_name) + ' — ' + money(s.rejected.amount) +
           (s.rejected.admin_note ? ('<div style="margin-top:4px">Sabab: ' + esc(s.rejected.admin_note) + '</div>') : '') +
@@ -354,7 +357,7 @@
 
     if (!s.services.length) {
       html += '' +
-        '<div class="c-empty"><span class="em">📦</span><b>Sizda hali xizmat yo\'q</b>' +
+        '<div class="c-empty"><span class="em">' + icon('box') + '</span><b>Sizda hali xizmat yo\'q</b>' +
           "Bot yoki sayt xizmati biriktirilgach, u shu yerda ko'rinadi." +
           (s.settings.admin_contact ? ('<a class="btn ghost" href="https://t.me/' + s.settings.admin_contact.replace('@', '') + '" target="_blank" rel="noopener">Admin bilan bog\'lanish</a>') : '') +
         '</div>';
@@ -382,11 +385,11 @@
     var html = '<main class="c-wrap">';
     html += '' +
       '<div class="c-head"><div><div class="hi">Tarix</div><div class="who">To\'lovlar</div></div>' +
-      '<a class="icon-btn" href="#/topup" title="Hisobni to\'ldirish">＋</a></div>';
+      '<a class="icon-btn" href="#/topup" title="Hisobni to\'ldirish">' + icon('plus') + '</a></div>';
 
     if (!history.length) {
       html += '' +
-        '<div class="c-empty"><span class="em">🧾</span><b>Hali to\'lov yo\'q</b>' +
+        '<div class="c-empty"><span class="em">' + icon('receipt') + '</span><b>Hali to\'lov yo\'q</b>' +
           "To'lov qilganingizdan keyin barcha cheklar shu yerda saqlanadi." +
           '<a class="btn ghost" href="#/">Xizmatlarimga qaytish</a></div>';
     } else {
@@ -395,15 +398,15 @@
         var b = badgeOf[h.status] || ['gray', h.status];
         html += '' +
           '<div class="c-item">' +
-            '<div class="ico">' + (h.kind === 'topup' ? '💰' : (h.type === 'sayt' ? '🌐' : '🤖')) + '</div>' +
+            '<div class="ico ' + (h.kind === 'topup' ? 'ico-topup' : (h.type === 'sayt' ? 'ico-site' : 'ico-bot')) + '">' + icon(h.kind === 'topup' ? 'wallet' : (h.type === 'sayt' ? 'globe' : 'bot')) + '</div>' +
             '<div class="bd">' +
               '<b>' + esc(h.kind === 'topup' ? "Hisobni to'ldirish" : h.service_name) + '</b>' +
               '<div class="sub">' + fmtDate(h.created_at) +
                 (h.kind === 'payment' ? (' · ' + (h.months === 12 ? '1 yil' : h.months + ' oy')) : '') +
                 (h.comment === "Balansdan to'landi" ? ' · balansdan' : '') +
-                (h.comment === 'Avto-uzaytirish' ? ' · 🔄 avto' : '') +
+                (h.comment === 'Avto-uzaytirish' ? ' · ' + icon('refresh') + ' avto' : '') +
               '</div>' +
-              (h.kind === 'payment' && h.status === 'approved' && h.period_end ? ('<div class="sub">📅 ' + fmtDate(h.period_end) + ' gacha uzaytirildi</div>') : '') +
+              (h.kind === 'payment' && h.status === 'approved' && h.period_end ? ('<div class="sub">' + icon('calendar') + ' ' + fmtDate(h.period_end) + ' gacha uzaytirildi</div>') : '') +
               (h.status === 'rejected' && h.admin_note ? ('<div class="why">Sabab: ' + esc(h.admin_note) + '</div>') : '') +
             '</div>' +
             '<div class="rt"><div class="amt">' + money(h.amount) + '</div><span class="badge ' + b[0] + '">' + b[1] + '</span></div>' +
@@ -421,7 +424,7 @@
     var sm = session.summary;
 
     var html = '<main class="c-wrap">';
-    html += '<div class="c-head"><div><div class="hi">Hisobim</div><div class="who">' + esc(me.name) + '</div></div></div>';
+    html += '<div class="c-head"><div><div class="hi">Hisobim</div><div class="who">' + esc(me.name) + '</div></div><div class="tools">' + THEME_BTN + '</div></div>';
 
     html += '' +
       '<div class="c-section"><div class="cap">Ma\'lumotlar</div><div class="kv">' +
@@ -439,6 +442,13 @@
         (sm.nearestDue ? ('<div class="r"><span class="k">Eng yaqin muddat</span><span class="v">' + fmtDate(sm.nearestDue) + '</span></div>') : '') +
       '</div></div>';
 
+    html += '' +
+      '<div class="c-section"><div class="cap">Ko\'rinish</div><div class="seg" role="group" aria-label="Mavzu">' +
+        '<button type="button" data-theme-set="system">' + icon('monitorSys') + 'Tizim</button>' +
+        '<button type="button" data-theme-set="light">' + icon('sun') + 'Yorug\'</button>' +
+        '<button type="button" data-theme-set="dark">' + icon('moon') + 'Qorong\'i</button>' +
+      '</div></div>';
+
     if (session.settings.admin_contact) {
       html += '<p class="muted small center" style="margin:0 0 14px">Savol bo\'lsa: ' +
         '<a href="https://t.me/' + session.settings.admin_contact.replace('@', '') + '" target="_blank" rel="noopener">' + esc(session.settings.admin_contact) + '</a></p>';
@@ -446,6 +456,7 @@
 
     html += '</main>' + tabbar('profile');
     root.innerHTML = html;
+    if (window.Theme) window.Theme.sync();
   }
 
   function renderPay(idStr) {
@@ -470,11 +481,11 @@
     var yp = plans.find(function (p) { return p.months === 12; });
 
     var html = '<main class="c-wrap flow">';
-    html += '<div class="flow-head"><a class="back" href="#/" aria-label="Orqaga">←</a><h1>To\'lov</h1></div>';
+    html += '<div class="flow-head"><a class="back" href="#/" aria-label="Orqaga">' + icon('back') + '</a><h1>To\'lov</h1></div>';
 
     html += '' +
       '<div class="c-svc"><div class="hd">' +
-        '<div class="ico">' + (service.type === 'sayt' ? '🌐' : '🤖') + '</div>' +
+        '<div class="ico ' + (service.type === 'sayt' ? 'ico-site' : 'ico-bot') + '">' + icon(service.type === 'sayt' ? 'globe' : 'bot') + '</div>' +
         '<div class="nm"><b>' + esc(service.name) + '</b>' +
           '<div class="sub"><b>' + money(service.price) + '</b> / oy' + (yearly ? ' · <b>' + money(service.price_year) + '</b> / yil' : '') + '</div>' +
           '<div class="sub">' + fmtDate(service.paid_until) + ' gacha</div>' +
@@ -489,7 +500,7 @@
       plans.forEach(function (p) { html += chip(p, balance < p.amount, p.months === firstAffordable.months); });
       html += '</div>';
       html += '<div class="sum-card"><div class="lbl">Balansdan yechiladi</div><div class="big" data-total>' + money(firstAffordable.amount) + '</div><div class="note" data-total-note>' + esc(firstAffordable.label) + ' uchun</div></div>';
-      html += '<button class="btn full" type="submit">💰 Balansdan to\'lash</button></form></div>';
+      html += '<button class="btn full" type="submit">' + icon('wallet') + 'Balansdan to\'lash</button></form></div>';
       html += '<div class="center muted small" style="margin:6px 0 16px">— yoki —</div>';
     }
 
@@ -498,13 +509,13 @@
     html += '<label>Necha oyga to\'laysiz?</label><div class="chips">';
     plans.forEach(function (p) { html += chip(p, false, p.months === 1); });
     html += '</div>';
-    if (yp && yp.save > 0) html += '<div class="small muted" style="margin-top:6px">💡 1 yilga to\'lasangiz <b>' + money(yp.save) + '</b> tejaysiz</div>';
+    if (yp && yp.save > 0) html += '<div class="small muted" style="margin-top:6px">' + icon('sparkles') + ' 1 yilga to\'lasangiz <b>' + money(yp.save) + '</b> tejaysiz</div>';
     html += '<div class="sum-card"><div class="lbl">To\'lanadigan summa</div><div class="big" data-total>' + money(plans[0].amount) + '</div><div class="note" data-total-note>1 oy uchun</div><hr><div class="lbl">Shu kartaga o\'tkazing</div>' + bankCardHtml(session.settings) + '</div>';
     html += '' +
       '<label>Chek rasmi</label>' +
       '<div class="file-pick"><label class="zone"><input type="file" name="receipt" accept="image/*,.pdf" required>' +
-        '<span class="em">🧾</span><b>Chek skrinshotini tanlang</b><span class="hint">JPG, PNG yoki PDF · 8 MB gacha</span></label>' +
-        '<div class="file-prev"><img alt="chek"><div class="pdf" style="display:none">📄</div><div class="meta"><b></b><span></span></div><button type="button" class="rm" aria-label="O\'chirish">✕</button></div>' +
+        '<span class="em">' + icon('upload') + '</span><b>Chek skrinshotini tanlang</b><span class="hint">JPG, PNG yoki PDF · 8 MB gacha</span></label>' +
+        '<div class="file-prev"><img alt="chek"><div class="pdf" style="display:none">' + icon('file') + '</div><div class="meta"><b></b><span></span></div><button type="button" class="rm" aria-label="O\'chirish">' + icon('x') + '</button></div>' +
       '</div>';
     html += '<label>Izoh <span class="muted" style="font-weight:400">(ixtiyoriy)</span></label><input name="comment" placeholder="Masalan: Payme orqali to\'ladim">';
     html += '<button class="btn full" type="submit">Chekni yuborish</button>';
@@ -576,13 +587,13 @@
             toast(r.error || 'Xatolik');
             balanceForm.dataset.sent = '';
             btn.disabled = false;
-            btn.textContent = "💰 Balansdan to'lash";
+            btn.innerHTML = icon('wallet') + "Balansdan to'lash";
           }
         } catch (err) {
           toast('Xatolik yuz berdi');
           balanceForm.dataset.sent = '';
           btn.disabled = false;
-          btn.textContent = "💰 Balansdan to'lash";
+          btn.innerHTML = icon('wallet') + "Balansdan to'lash";
         }
       });
     }
@@ -636,9 +647,9 @@
 
   function renderTopup() {
     var html = '<main class="c-wrap flow">';
-    html += '<div class="flow-head"><a class="back" href="#/" aria-label="Orqaga">←</a><h1>Hisobni to\'ldirish</h1></div>';
+    html += '<div class="flow-head"><a class="back" href="#/" aria-label="Orqaga">' + icon('back') + '</a><h1>Hisobni to\'ldirish</h1></div>';
     html += '' +
-      '<div class="c-notice info"><span class="ic">💡</span><div class="bd">' +
+      '<div class="c-notice info"><span class="ic">' + icon('info') + '</span><div class="bd">' +
         "Qo'shgan summangiz admin tasdiqlagach balansga tushadi. Keyin xizmatlarga " +
         '<b style="display:inline">chek yuklamasdan</b>, bir bosishda to\'lashingiz mumkin.' +
       '</div></div>';
@@ -655,8 +666,8 @@
     html += '' +
       '<label>Chek rasmi</label>' +
       '<div class="file-pick"><label class="zone"><input type="file" name="receipt" accept="image/*,.pdf" required>' +
-        '<span class="em">🧾</span><b>Chek skrinshotini tanlang</b><span class="hint">JPG, PNG yoki PDF · 8 MB gacha</span></label>' +
-        '<div class="file-prev"><img alt="chek"><div class="pdf" style="display:none">📄</div><div class="meta"><b></b><span></span></div><button type="button" class="rm" aria-label="O\'chirish">✕</button></div>' +
+        '<span class="em">' + icon('upload') + '</span><b>Chek skrinshotini tanlang</b><span class="hint">JPG, PNG yoki PDF · 8 MB gacha</span></label>' +
+        '<div class="file-prev"><img alt="chek"><div class="pdf" style="display:none">' + icon('file') + '</div><div class="meta"><b></b><span></span></div><button type="button" class="rm" aria-label="O\'chirish">' + icon('x') + '</button></div>' +
       '</div>';
     html += '<label>Izoh <span class="muted" style="font-weight:400">(ixtiyoriy)</span></label><input name="comment" placeholder="Masalan: Payme orqali to\'ladim">';
     html += '<button class="btn full" type="submit">Chekni yuborish</button>';

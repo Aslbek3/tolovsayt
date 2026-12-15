@@ -1,10 +1,10 @@
 <%- include('../partials/header') %>
 <link rel="stylesheet" href="/static/monitor.css">
 <div class="row between">
-  <h1>🖥️ Server monitoringi</h1>
+  <h1><%- u.icon('server') %>Server monitoringi</h1>
   <div class="row">
     <span class="muted small mon-live" id="monLive" title="Sahifa har 10 soniyada o'zi yangilanadi">● jonli</span>
-    <form method="post" action="/admin/monitor/check"><button class="btn sm ghost" title="Hozir tekshirib, muammo bo'lsa Telegramga yuborish">⟳ Tekshirish</button></form>
+    <form method="post" action="/admin/monitor/check"><button class="btn sm ghost" title="Hozir tekshirib, muammo bo'lsa Telegramga yuborish"><%- u.icon('refresh') %>Tekshirish</button></form>
   </div>
 </div>
 
@@ -13,7 +13,7 @@
 </div>
 
 <div class="card" id="sozlamalar">
-  <h2>🔔 Telegram ogohlantirishlari</h2>
+  <h2><%- u.icon('bell') %>Telegram ogohlantirishlari</h2>
   <p class="muted small">Har <%= m.interval %> soniyada fonda tekshiriladi. Har bir muammo haqida bir marta xabar keladi, tuzalganda yana bir marta. Botda <code>/holat</code> buyrug'i — holat, restart va loglar. To'lov uchun to'xtatilgan xizmatlar va panel orqali to'xtatilgan jarayonlar haqida xabar kelmaydi.</p>
   <form method="post" action="/admin/monitor/settings">
     <label class="mon-check"><input type="checkbox" name="alerts" value="1" <%= m.options.alerts ? 'checked' : '' %>> Adminga Telegram ogohlantirishlari</label>

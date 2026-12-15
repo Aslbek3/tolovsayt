@@ -2,12 +2,12 @@
 <%- include('../partials/chead', { flow: true }) %>
 
 <div class="flow-head">
-  <a class="back" href="/" aria-label="Orqaga">←</a>
+  <a class="back" href="/" aria-label="Orqaga"><%- u.icon('back') %></a>
   <h1>Hisobni to'ldirish</h1>
 </div>
 
 <div class="c-notice info">
-  <span class="ic">💡</span>
+  <span class="ic"><%- u.icon('info') %></span>
   <div class="bd">
     Qo'shgan summangiz admin tasdiqlagach balansga tushadi. Keyin xizmatlarga
     <b style="display:inline">chek yuklamasdan</b>, bir bosishda to'lashingiz mumkin.
@@ -35,15 +35,15 @@
   <div class="file-pick">
     <label class="zone">
       <input type="file" name="receipt" accept="image/*,.pdf" required>
-      <span class="em">🧾</span>
+      <span class="em"><%- u.icon('upload') %></span>
       <b>Chek skrinshotini tanlang</b>
       <span class="hint">JPG, PNG yoki PDF · 8 MB gacha</span>
     </label>
     <div class="file-prev">
       <img alt="chek">
-      <div class="pdf" style="display:none">📄</div>
+      <div class="pdf" style="display:none"><%- u.icon('file') %></div>
       <div class="meta"><b></b><span></span></div>
-      <button type="button" class="rm" aria-label="O'chirish">✕</button>
+      <button type="button" class="rm" aria-label="O'chirish"><%- u.icon('x') %></button>
     </div>
   </div>
 

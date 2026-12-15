@@ -3,7 +3,7 @@
 <form method="post" action="/admin/settings">
 <div class="cols">
   <div class="card">
-    <h2>💳 To'lov kartasi</h2>
+    <h2><%- u.icon('card') %>To'lov kartasi</h2>
     <label>Karta raqami</label><input name="card_number" value="<%= s.card_number %>">
     <label>Karta egasi</label><input name="card_holder" value="<%= s.card_holder %>">
     <label>Bank / turi</label><input name="card_bank" value="<%= s.card_bank %>" placeholder="Uzcard, Humo...">

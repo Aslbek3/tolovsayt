@@ -1,0 +1,7 @@
+<%# Mavzu (yorug'/qorong'i) — sahifa chizilishidan OLDIN qo'yiladi, aks holda
+    qorong'i rejimda bir lahza oq ekran "miltillaydi". Tanlov localStorage'da,
+    tanlanmagan bo'lsa tizim sozlamasi. Almashtirish: /static/theme.js %>
+<meta name="theme-color" content="#f5f6fc" data-theme-meta>
+<script>(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}var d=t==='dark'||(t!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light')})()</script>
+<link rel="preload" href="/static/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script src="/static/theme.js" defer></script>

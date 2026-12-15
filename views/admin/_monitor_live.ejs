@@ -25,7 +25,7 @@
 <% } %>
 
 <div class="card table-wrap">
-  <h2>⚙️ Saytlar va botlar</h2>
+  <h2><%- u.icon('settings') %>Saytlar va botlar</h2>
   <% if (!m.procs.length) { %><p class="muted">pm2 da jarayonlar yo'q.</p><% } else { %>
   <table class="adm-cardify mon-table">
     <thead><tr><th>Nomi</th><th>Holat</th><th>CPU</th><th>Xotira</th><th>Ishlash vaqti</th><th>Restart</th><th></th></tr></thead>
@@ -43,7 +43,7 @@
       <td data-label="Restart" class="num"><%= p.restarts %><% if (p.unstable) { %> <span class="badge amber" title="Beqaror restartlar"><%= p.unstable %>⚠</span><% } %></td>
       <td data-label="Amal">
         <div class="row mon-actions">
-          <a class="btn sm ghost" href="/admin/monitor/p/<%= encodeURIComponent(p.name) %>/logs">📄 Loglar</a>
+          <a class="btn sm ghost" href="/admin/monitor/p/<%= encodeURIComponent(p.name) %>/logs"><%- u.icon('logs') %>Loglar</a>
           <form class="inline" method="post" action="/admin/monitor/p/<%= encodeURIComponent(p.name) %>/restart" onsubmit="return confirm('<%= p.name.replace(/[\\'"<>]/g, '') %> qayta ishga tushirilsinmi?')"><button class="btn sm ghost" title="Qayta ishga tushirish">🔄</button></form>
           <% if (alive(p.status) && !isSelf) { %>
             <form class="inline" method="post" action="/admin/monitor/p/<%= encodeURIComponent(p.name) %>/stop" onsubmit="return confirm('<%= p.name.replace(/[\\'"<>]/g, '') %> to\'xtatilsinmi?')"><button class="btn sm ghost" title="To'xtatish">⏹</button></form>
@@ -67,7 +67,7 @@
 
 <% if (m.sites.length) { %>
 <div class="card table-wrap">
-  <h2>🌐 Sayt manzillari</h2>
+  <h2><%- u.icon('globe') %>Sayt manzillari</h2>
   <table class="adm-cardify">
     <thead><tr><th>Xizmat</th><th>Manzil</th><th>Holat</th><th>Javob vaqti</th></tr></thead>
     <tbody>
