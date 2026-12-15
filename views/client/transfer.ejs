@@ -1,0 +1,68 @@
+<%- include('../partials/chead', { flow: true }) %>
+
+<div class="flow-head">
+  <a class="back" href="<%= step === 'confirm' ? '/transfer/' + service.id : '/' %>" aria-label="Orqaga">←</a>
+  <h1><%= step === 'confirm' ? 'Tasdiqlash' : "Boshqa mijozga o'tkazish" %></h1>
+</div>
+
+<div class="c-svc">
+  <div class="hd">
+    <div class="ico <%= service.type === 'sayt' ? 'ico-site' : 'ico-bot' %>"><%= service.type === 'sayt' ? '🌐' : '🤖' %></div>
+    <div class="nm">
+      <b><%= service.name %></b>
+      <div class="sub"><%= u.fmtDate(service.paid_until) %> gacha to'langan</div>
+    </div>
+    <%- include('../partials/badge', { s: service }) %>
+  </div>
+</div>
+
+<% if (blocked) { %>
+  <div class="c-notice warn" style="margin-top:16px">
+    <span class="ic">⏳</span>
+    <div class="bd"><b>Hozircha o'tkazib bo'lmaydi</b><%= blocked %></div>
+  </div>
+  <a class="btn ghost full" href="/">Asosiy sahifaga</a>
+<% } else if (step === 'form') { %>
+  <div class="c-notice info" style="margin-top:16px">
+    <span class="ic">🔁</span>
+    <div class="bd">
+      <b>Qanday ishlaydi</b>
+      Xizmat to'langan muddati bilan birga boshqa mijozning kabinetiga o'tadi. Keyingi to'lovlar undan bo'ladi,
+      sizning kabinetingizdan esa yo'qoladi. Qabul qiluvchi saytda hisobga ega bo'lishi shart.
+    </div>
+  </div>
+
+  <form class="card" method="post" action="/transfer/<%= service.id %>" data-once="Tekshirilmoqda…">
+    <label for="tr-phone" style="margin-top:0">Qabul qiluvchining telefon raqami</label>
+    <input id="tr-phone" type="tel" name="phone" inputmode="tel" autocomplete="off" placeholder="+998 90 123 45 67" required>
+    <label for="tr-pass">Sizning parolingiz</label>
+    <input id="tr-pass" type="password" name="password" autocomplete="current-password" required>
+    <div class="small muted" style="margin-top:6px">Parol — xizmatni aynan siz o'tkazayotganingizni tasdiqlash uchun.</div>
+    <button class="btn full" type="submit">Davom etish</button>
+  </form>
+<% } else { %>
+  <div class="c-section" style="margin-top:16px">
+    <div class="cap">Kimga o'tadi</div>
+    <div class="kv">
+      <div class="r"><span class="k">Mijoz</span><span class="v"><%= to.name %></span></div>
+      <div class="r"><span class="k">Telefon</span><span class="v"><%= u.fmtPhone(to.phone) %></span></div>
+    </div>
+  </div>
+
+  <div class="c-notice warn">
+    <span class="ic">⚠️</span>
+    <div class="bd">
+      <b>Diqqat, buni ortga qaytarib bo'lmaydi</b>
+      "<%= service.name %>" <%= to.name %> ga o'tadi. Qaytarib olish uchun u sizga o'zi qayta o'tkazishi kerak bo'ladi.
+    </div>
+  </div>
+
+  <form method="post" action="/transfer/<%= service.id %>/confirm" data-once="O'tkazilmoqda…">
+    <button class="btn red full" type="submit">Ha, o'tkazaman</button>
+  </form>
+  <form method="post" action="/transfer/<%= service.id %>/cancel">
+    <button class="btn ghost full" type="submit" style="margin-top:10px">Bekor qilish</button>
+  </form>
+<% } %>
+
+<%- include('../partials/cfoot') %>

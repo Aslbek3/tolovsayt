@@ -235,4 +235,7 @@ router.post('/profile/password', auth, (req, res) => {
   res.redirect('/profile');
 });
 
+// Xizmatni boshqa mijozga o'tkazish (adminsiz)
+router.use('/transfer', auth, require('./transfer'));
+
 module.exports = router;
