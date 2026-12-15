@@ -2,13 +2,13 @@
 <a href="/admin/clients" class="small back-link"><%- u.icon('back') %>Mijozlar</a>
 <h1 style="margin-top:8px"><%= c.name %> <span class="muted small"><%= u.fmtPhone(c.phone) %></span></h1>
 
-<div class="card row between">
+<div class="card row between adm-balance">
   <div>
     <span class="muted small">Balans</span>
     <div class="price" style="margin-top:2px"><%= u.money(c.balance) %></div>
   </div>
-  <form class="inline" method="post" action="/admin/clients/<%= c.id %>/balance" onsubmit="return confirm('Balansni o\'zgartirasizmi?')">
-    <input name="amount" type="text" inputmode="numeric" placeholder="masalan 50000" style="width:160px" required>
+  <form class="inline adm-balance-form" method="post" action="/admin/clients/<%= c.id %>/balance" onsubmit="return confirm('Balansni o\'zgartirasizmi?')">
+    <input name="amount" type="text" inputmode="numeric" placeholder="masalan 50000" required>
     <button name="direction" value="add" class="btn sm" title="Naqd yoki boshqa yo'l bilan qabul qilingan to'lovni balansga qo'shish"><%- u.icon('plus') %>Qo'shish</button>
     <button name="direction" value="subtract" class="btn sm ghost" title="Balansdan ayirish (masalan noto'g'ri qo'shilganini tuzatish uchun)"><%- u.icon('minus') %>Ayirish</button>
   </form>
@@ -25,8 +25,8 @@
       <td data-label="Nomi"><a href="/admin/services/<%= s.id %>"><b><%= s.name %></b></a><div class="type"><%= s.type %></div></td>
       <td data-label="Narx"><%= u.money(s.price) %></td>
       <td data-label="Muddat">
-        <form class="inline" method="post" action="/admin/services/<%= s.id %>/set-date" onsubmit="return confirm('Muddat qo\'lda o\'zgartirilsinmi?')">
-          <input type="date" name="paid_until" value="<%= s.paid_until %>" style="width:150px" oninput="this.nextElementSibling.textContent=this.value.split('-').reverse().join('.')">
+        <form class="inline adm-date-form" method="post" action="/admin/services/<%= s.id %>/set-date" onsubmit="return confirm('Muddat qo\'lda o\'zgartirilsinmi?')">
+          <input type="date" name="paid_until" value="<%= s.paid_until %>" oninput="this.nextElementSibling.textContent=this.value.split('-').reverse().join('.')">
           <span class="muted small date-hint"><%= u.fmtDate(s.paid_until) %></span>
           <button class="btn sm ghost" title="Sanani to'g'ridan-to'g'ri qo'lda o'rnatish">Saqlash</button>
         </form>
@@ -35,8 +35,8 @@
       <td data-label="Amal"><div class="actions">
         <form class="inline" method="post" action="/admin/services/<%= s.id %>/extend">
           <input type="hidden" name="record" value="1">
-          <select name="months" style="width:auto;padding:5px"><% [1,2,3,6,12].forEach(m => { %><option value="<%= m %>"><%= m %> oy</option><% }) %></select>
-          <button class="btn sm ghost" title="Naqd to'lov — to'lov sifatida yoziladi">+ Uzaytirish</button>
+          <select name="months" class="adm-mini-select"><% [1,2,3,6,12].forEach(m => { %><option value="<%= m %>"><%= m %> oy</option><% }) %></select>
+          <button class="btn sm ghost" title="Naqd to'lov — to'lov sifatida yoziladi"><%- u.icon('plus') %>Uzaytirish</button>
         </form>
       </div></td>
     </tr>

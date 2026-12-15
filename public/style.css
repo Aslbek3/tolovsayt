@@ -723,3 +723,110 @@ table.adm-cardify { min-width: 0 !important; }
   font-size: 13px; font-weight: 700; color: var(--brand);
 }
 .adm-cardrow-foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+/* ==========================================================================
+   TELEFON — foydalanuvchilarning ko'pchiligi (≈80%) telefondan kiradi.
+   Asosiy qoidalar: gorizontal scroll yo'q, barmoq uchun ≥40px nishon,
+   input'lar ≥16px (iOS zoom qilmasin), jadvallar ixcham kartaga aylanadi.
+   ========================================================================== */
+
+/* Ikonkali tugmalardagi matn — desktop jadvalda yashirin, telefonda ko'rinadi */
+.cf-lbl { display: none; }
+
+/* "← Orqaga" havolasi — barmoq uchun yetarli balandlik */
+.back-link { min-height: 40px; }
+
+/* Belgilash katakchali yorliqlar: katakcha matn bilan bir qatorda, butun qator bosiladi */
+label:not(.chip):has(> input[type="checkbox"]), label:not(.chip):has(> input[type="radio"]) {
+  display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-weight: 600;
+  min-height: 40px; padding: 8px 0; line-height: 1.45;
+}
+label:not(.chip):has(> input[type="checkbox"]) > input, label:not(.chip):has(> input[type="radio"]) > input { margin: 1px 0 0 !important; flex: none; }
+
+/* Admin: mijoz balansi formasi va sana formasi */
+.adm-balance-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.adm-balance-form input { width: 170px; }
+.adm-date-form { display: inline-flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.adm-date-form input[type="date"] { width: 160px; }
+.adm-mini-select { width: auto; min-height: 36px; padding: 5px 30px 5px 10px; }
+
+@media (max-width: 640px) {
+  .wrap { padding: 14px 12px 40px; }
+  h1 { font-size: 22px; }
+  .card { padding: 15px; margin-bottom: 12px; }
+  .card > h2:first-child { font-size: 16px; }
+  .row.between > h1 { margin-bottom: 6px; }
+
+  /* Tugmalar: telefonda kichik tugma ham barmoqqa qulay */
+  .btn.sm { min-height: 40px; padding: 8px 13px; font-size: 14px; }
+  .cf-lbl { display: inline; }
+
+  /* Formalar: bir ustun, to'liq kenglik */
+  .cols, .cols.wide, .mon-cols3 { grid-template-columns: 1fr !important; }
+  .adm-balance { align-items: stretch; flex-direction: column; }
+  .adm-balance-form { width: 100%; }
+  .adm-balance-form input { flex: 1 1 100%; width: 100%; }
+  .adm-balance-form .btn { flex: 1; }
+
+  /* ----- Jadval -> ixcham karta (usul A, telefonda) -----
+     Birinchi katak — sarlavha (to'liq kenglik, katta), qolganlari 2 ustunli
+     to'r: yorliq tepada, qiymat pastda. "Amal" katagi to'liq kenglikda. */
+  .adm-cardify tbody tr {
+    position: relative;
+    display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 14px; padding: 14px 15px !important; margin-bottom: 10px;
+    border-radius: 18px;
+  }
+  .adm-cardify td {
+    display: block !important; padding: 0 !important; border: 0 !important;
+    text-align: left !important; font-size: 14px; min-width: 0; overflow-wrap: anywhere;
+  }
+  .adm-cardify td::before {
+    display: block; margin: 0 0 3px; font-size: 10.5px; letter-spacing: .06em;
+  }
+  /* Sarlavha katagi */
+  .adm-cardify td:first-child:not(.cf-check), .adm-cardify td.cf-check + td {
+    grid-column: 1 / -1; font-size: 16px; padding-right: 44px !important;
+    padding-bottom: 10px !important; border-bottom: 1px solid var(--line) !important;
+  }
+  .adm-cardify td:first-child:not(.cf-check)::before, .adm-cardify td.cf-check + td::before { display: none; }
+  .adm-cardify td:first-child:not(.cf-check) b, .adm-cardify td.cf-check + td b { font-size: 16px; }
+  /* Tanlash katakchasi — karta burchagida */
+  .adm-cardify td.cf-check { position: absolute; top: 14px; right: 14px; width: auto !important; }
+  .adm-cardify td.cf-check::before { display: none; }
+  .adm-cardify td.cf-check input { width: 24px !important; height: 24px; }
+  /* Amallar va forma bor kataklar — to'liq kenglik */
+  .adm-cardify td[data-label="Amal"], .adm-cardify td:has(form), .adm-cardify td:has(.actions) {
+    grid-column: 1 / -1; padding-top: 10px !important; border-top: 1px dashed var(--line) !important;
+  }
+  .adm-cardify td[data-label="Amal"]::before, .adm-cardify td:has(.actions)::before { display: none; }
+  .adm-cardify td .actions, .adm-cardify .mon-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .adm-cardify td .actions form, .adm-cardify .mon-actions form { margin: 0; }
+  .adm-cardify td form.inline { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .adm-cardify .adm-date-form input[type="date"] { width: auto; flex: 1 1 150px; min-height: 42px; }
+  .adm-cardify td .btn.sm { min-height: 40px; }
+
+  /* Monitoring statistikasi */
+  .mon-stats { grid-template-columns: 1fr 1fr; }
+
+  /* .env sahifasi: kalit tepada, qiymat to'liq kenglikda, o'chirish pastda */
+  .env-row input { font-size: 16px !important; }
+  .env-row { gap: 6px !important; padding-bottom: 12px; }
+  .env-del { min-height: 36px; font-size: 13px; }
+  .env-del .i { width: 15px; height: 15px; }
+
+  /* Loglar */
+  .mon-log, .cm-log { font-size: 11.5px; max-height: 55vh; }
+  .mon-logform { flex-wrap: wrap !important; }
+}
+
+/* Juda tor ekranlar (≤360px: eski Android, iPhone SE/mini) */
+@media (max-width: 370px) {
+  body { font-size: 14.5px; }
+  .wrap { padding-left: 10px; padding-right: 10px; }
+  .stats { gap: 8px; }
+  .stat { padding: 11px 12px; }
+  .stat b { font-size: 16.5px; }
+  .stat .si { width: 17px; height: 17px; right: 10px; top: 10px; }
+  .adm-cardify tbody tr { grid-template-columns: 1fr 1fr; padding: 12px !important; }
+}

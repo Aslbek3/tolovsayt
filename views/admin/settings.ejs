@@ -10,7 +10,7 @@
     <label>To'lov sahifasidagi izoh</label><textarea name="pay_note"><%= s.pay_note %></textarea>
   </div>
   <div class="card">
-    <h2>⏰ Eslatma va to'xtatish</h2>
+    <h2><%- u.icon('bell') %>Eslatma va to'xtatish</h2>
     <label>Sayt nomi</label><input name="site_name" value="<%= s.site_name %>">
     <label>Admin Telegram username (mijozlar bog'lanishi uchun)</label><input name="admin_contact" value="<%= s.admin_contact %>" placeholder="@username">
     <label>Necha kun oldin eslatilsin (vergul bilan)</label><input name="remind_days" value="<%= s.remind_days %>">
