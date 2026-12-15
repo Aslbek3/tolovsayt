@@ -7,7 +7,19 @@
     </select>
   </div>
   <div><label>Oylik narx (so'm)</label><input name="price" type="number" min="0" step="1000" required value="<%= s.price ?? '' %>"></div>
+  <div><label>Yillik narx (so'm, ixtiyoriy)</label><input name="price_year" type="number" min="0" step="1000" value="<%= s.price_year || '' %>" placeholder="Bo'sh = oylik × 12"></div>
   <div><label>To'langan muddat (shu sanagacha)</label><input name="paid_until" type="date" required value="<%= s.paid_until %>"></div>
+</div>
+<div class="cols" style="margin-top:4px">
+  <div><label>Avto-uzaytirish tarifi</label>
+    <select name="renew_months">
+      <option value="1" <%= s.renew_months !== 12 ? 'selected' : '' %>>Oylik</option>
+      <option value="12" <%= s.renew_months === 12 ? 'selected' : '' %>>Yillik (yillik narx bo'lsa)</option>
+    </select>
+  </div>
+  <div><label>&nbsp;</label>
+    <label style="font-weight:400"><input type="checkbox" name="auto_renew" value="1" <%= s.auto_renew === 0 ? '' : 'checked' %> style="width:auto"> Muddat tugaganda balansdan avtomatik uzaytirish</label>
+  </div>
 </div>
 <details style="margin-top:14px">
   <summary>⚙️ Avto to'xtatish / yoqish buyruqlari (VPS)</summary>

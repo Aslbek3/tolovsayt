@@ -1,7 +1,7 @@
 // Telegram Bot API bilan ishlash (kutubxonasiz, long polling)
 const fs = require('fs');
 const path = require('path');
-const { db } = require('./db');
+const { db, getSetting } = require('./db');
 const { esc, money, normPhone } = require('./utils');
 
 const TOKEN = process.env.BOT_TOKEN;
@@ -63,6 +63,19 @@ function sendMiniAppButton(chatId) {
   return send(chatId, '👇 Kabinetga kirish uchun:', { reply_markup: kb });
 }
 
+// Chekni rad etishda tez tanlanadigan sabablar (mijozga aynan shu matn boradi)
+const REJECT_REASONS = [
+  "Summa mos kelmadi",
+  "Chek o'qilmaydi yoki to'liq emas",
+  "To'lov kartaga kelib tushmagan",
+  "Bu chek avval ishlatilgan",
+];
+function reasonKeyboard(kind, id) {
+  const rows = REJECT_REASONS.map((r, i) => [{ text: r, callback_data: `${kind}:${id}:${i}` }]);
+  rows.push([{ text: '✍️ Boshqa sabab', callback_data: `${kind}:${id}:x` }, { text: '↩️ Orqaga', callback_data: `${kind}:${id}:back` }]);
+  return { inline_keyboard: rows };
+}
+
 // Yangi to'lov haqida barcha adminlarga chek bilan xabar + Tasdiqlash/Rad etish tugmalari
 async function notifyAdminPayment(p) {
   if (!ADMIN_CHAT_IDS.length) return;
@@ -70,7 +83,7 @@ async function notifyAdminPayment(p) {
     `🧾 <b>Yangi to'lov #${p.id}</b>\n` +
     `👤 ${esc(p.client_name)} (${esc(p.phone)})\n` +
     `🤖 ${esc(p.service_name)}\n` +
-    `📅 ${p.months} oy\n` +
+    `📅 ${Number(p.months) === 12 ? '1 yil' : p.months + ' oy'}\n` +
     `💰 ${Number(p.amount).toLocaleString('ru-RU')} so'm` +
     (p.comment ? `\n💬 ${esc(p.comment)}` : '');
   const reply_markup = {
@@ -155,7 +168,7 @@ async function handleUpdate(u) {
         await send(chatId, `Assalomu alaykum, <b>${esc(existing.name)}</b>!\nXizmatlaringiz va to'lovlaringiz haqida ma'lumot olish uchun pastdagi tugmalardan foydalaning.`, { reply_markup: CLIENT_MENU });
         return sendMiniAppButton(chatId);
       }
-      return send(chatId, `Assalomu alaykum! Sizning chat ID: <code>${chatId}</code>\n\nHisobingizni ulash uchun admin bilan bog'laning: @Coder_uzzz`);
+      return send(chatId, `Assalomu alaykum! Sizning chat ID: <code>${chatId}</code>\n\nHisobingizni ulash uchun admin bilan bog'laning: ${esc(getSetting('admin_contact') || '')}`);
     }
 
     if (ADMIN_CHAT_IDS.includes(chatId) && (text === '/qarzdorlar' || text === '/yaqin')) {
@@ -207,9 +220,9 @@ async function handleUpdate(u) {
         let sent = 0;
         for (const cid of state.selected) {
           const c = db.prepare('SELECT tg_chat_id FROM clients WHERE id = ?').get(cid);
-          if (c?.tg_chat_id) { send(c.tg_chat_id, text); sent++; }
+          if (c?.tg_chat_id && await send(c.tg_chat_id, esc(text))) sent++;
         }
-        return send(chatId, `✅ ${sent} mijozga xabar yuborildi.`);
+        return send(chatId, `✅ ${sent} mijozga xabar yuborildi.` + (sent < state.selected.size ? ` (${state.selected.size - sent} tasiga yetib bormadi)` : ''));
       }
     }
     return;
@@ -228,7 +241,7 @@ async function handleUpdate(u) {
     const phone = normPhone(u.message.contact.phone_number);
     const client = db.prepare('SELECT * FROM clients WHERE phone = ?').get(phone);
     if (!client) {
-      await send(chatId, "❌ Bu raqam bo'yicha hisob topilmadi. Admin bilan bog'laning: @Coder_uzzz", { reply_markup: { remove_keyboard: true } });
+      await send(chatId, `❌ Bu raqam bo'yicha hisob topilmadi. Admin bilan bog'laning: ${esc(getSetting('admin_contact') || '')}`, { reply_markup: { remove_keyboard: true } });
       sendAdmin(`⚠️ Noma'lum raqam Mini App orqali ulanishga urindi: <b>${esc(u.message.from.first_name || '')}</b> (chat ${chatId}), raqam: <code>${esc(phone)}</code>`);
       return;
     }
@@ -252,20 +265,35 @@ async function handleUpdate(u) {
       if (r.ok) {
         await call('editMessageReplyMarkup', { chat_id: chatId, message_id: q.message.message_id, reply_markup: { inline_keyboard: [[{ text: `✅ Tasdiqlandi — ${r.paid_until}`, callback_data: 'noop' }]] } });
       }
-    } else if (action === 'reject') {
+    } else if (action === 'reject' || action === 'topup_reject') {
+      // Tayyor sabablar tugmalari + "Boshqa sabab" (qo'lda yozish)
+      const kind = action === 'reject' ? 'rp' : 'rt';
       await call('answerCallbackQuery', { callback_query_id: q.id });
-      await call('editMessageReplyMarkup', { chat_id: chatId, message_id: q.message.message_id, reply_markup: { inline_keyboard: [] } });
-      await send(chatId, `To'lov #${id} uchun rad etish sababini shu xabarga javob (reply) qilib yozing:`, { reply_markup: { force_reply: true } });
+      await call('editMessageReplyMarkup', { chat_id: chatId, message_id: q.message.message_id, reply_markup: reasonKeyboard(kind, id) });
+    } else if (action === 'rp' || action === 'rt') {
+      const pick = (q.data || '').split(':')[2];
+      const label = action === 'rp' ? "To'lov" : "Pul qo'shish";
+      await call('answerCallbackQuery', { callback_query_id: q.id });
+      if (pick === 'back') {
+        const approve = action === 'rp' ? `approve:${id}` : `topup_approve:${id}`;
+        const reject = action === 'rp' ? `reject:${id}` : `topup_reject:${id}`;
+        await call('editMessageReplyMarkup', { chat_id: chatId, message_id: q.message.message_id, reply_markup: { inline_keyboard: [[{ text: '✅ Tasdiqlash', callback_data: approve }, { text: '❌ Rad etish', callback_data: reject }]] } });
+        return;
+      }
+      const reason = REJECT_REASONS[Number(pick)];
+      if (!reason) {
+        await call('editMessageReplyMarkup', { chat_id: chatId, message_id: q.message.message_id, reply_markup: { inline_keyboard: [] } });
+        await send(chatId, `${label} #${id} uchun rad etish sababini shu xabarga javob (reply) qilib yozing:`, { reply_markup: { force_reply: true } });
+        return;
+      }
+      const r = action === 'rp' ? await billing.rejectPayment(id, reason) : await billing.rejectTopup(id, reason);
+      await call('editMessageReplyMarkup', { chat_id: chatId, message_id: q.message.message_id, reply_markup: { inline_keyboard: [[{ text: r.ok ? `❌ Rad etildi — ${reason}` : `⚠️ ${r.error}`, callback_data: 'noop' }]] } });
     } else if (action === 'topup_approve') {
       const r = await billing.approveTopup(id);
       await call('answerCallbackQuery', { callback_query_id: q.id, text: r.ok ? 'Tasdiqlandi ✅' : r.error });
       if (r.ok) {
         await call('editMessageReplyMarkup', { chat_id: chatId, message_id: q.message.message_id, reply_markup: { inline_keyboard: [[{ text: `✅ Tasdiqlandi — balans: ${money(r.balance)}`, callback_data: 'noop' }]] } });
       }
-    } else if (action === 'topup_reject') {
-      await call('answerCallbackQuery', { callback_query_id: q.id });
-      await call('editMessageReplyMarkup', { chat_id: chatId, message_id: q.message.message_id, reply_markup: { inline_keyboard: [] } });
-      await send(chatId, `Pul qo'shish #${id} uchun rad etish sababini shu xabarga javob (reply) qilib yozing:`, { reply_markup: { force_reply: true } });
     } else if (action === 'bc_toggle') {
       const state = broadcastState.get(chatId);
       if (!state) { await call('answerCallbackQuery', { callback_query_id: q.id, text: "Jarayon eskirgan, /xabar bilan qayta boshlang" }); return; }
@@ -333,4 +361,4 @@ async function startPolling() {
   }
 }
 
-module.exports = { send, sendAdmin, notifyAdminPayment, notifyAdminTopup, startPolling, getBotUsername: () => botUsername, ADMIN_CHAT_IDS };
+module.exports = { send, sendAdmin, notifyAdminPayment, notifyAdminTopup, startPolling, handleUpdate, getBotUsername: () => botUsername, ADMIN_CHAT_IDS };

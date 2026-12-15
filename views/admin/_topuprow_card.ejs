@@ -4,11 +4,11 @@
   <div class="adm-cardrow-top">
     <div class="adm-cardrow-main">
       <b><%= t.client_name %></b>
-      <div class="muted small">+<%= t.phone %> · #<%= t.id %></div>
+      <div class="muted small"><%= u.fmtPhone(t.phone) %> · #<%= t.id %></div>
     </div>
     <div class="adm-cardrow-amt">
       <b><%= u.money(t.amount) %></b>
-      <div class="muted small"><%= t.created_at %></div>
+      <div class="muted small"><%= u.fmtDate(t.created_at) %> <%= String(t.created_at || '').slice(11, 16) %></div>
     </div>
   </div>
   <% if (t.comment) { %><div class="adm-cardrow-mid"><%= t.comment %></div><% } %>

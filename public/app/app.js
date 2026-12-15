@@ -134,10 +134,12 @@
       var picked = formEl.querySelector('input[name="months"]:checked');
       if (!picked) return;
       var months = Number(picked.value || 1);
+      // data-amount — serverdagi tarif narxi (yillik chegirma bilan)
+      var amount = picked.hasAttribute('data-amount') ? Number(picked.getAttribute('data-amount')) : price * months;
       var totalEl = formEl.querySelector('[data-total]');
-      if (totalEl) totalEl.textContent = money(price * months);
+      if (totalEl) totalEl.textContent = money(amount);
       var noteEl = formEl.querySelector('[data-total-note]');
-      if (noteEl) noteEl.textContent = months + ' oy uchun';
+      if (noteEl) noteEl.textContent = (picked.getAttribute('data-label') || (months + ' oy')) + ' uchun';
     }
     formEl.addEventListener('change', function (e) { if (e.target.name === 'months') sync(); });
     sync();
@@ -227,7 +229,9 @@
       '<div class="c-svc ' + cls + '">' +
         '<div class="hd">' +
           '<div class="ico ' + (s.type === 'sayt' ? 'ico-site' : 'ico-bot') + '">' + (s.type === 'sayt' ? '🌐' : '🤖') + '</div>' +
-          '<div class="nm"><b>' + esc(s.name) + '</b><div class="sub"><b>' + money(s.price) + '</b> / oy</div></div>' +
+          '<div class="nm"><b>' + esc(s.name) + '</b><div class="sub"><b>' +
+            (s.renew_months === 12 && s.price_year > 0 ? money(s.price_year) + '</b> / yil' : money(s.price) + '</b> / oy') +
+            (s.auto_renew ? ' · 🔄 avto' : '') + '</div></div>' +
           badge +
         '</div>' +
         '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
@@ -276,7 +280,7 @@
   function renderLink(err) {
     root.innerHTML = '' +
       '<div class="screen"><div class="c-link-screen">' +
-        '<div class="mark">₿</div>' +
+        '<div class="mark"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="6" y="10" width="20" height="13" rx="2.5" fill="#fff"/><rect class="stripe" x="6" y="13.5" width="20" height="3"/></svg></div>' +
         '<h1>Xush kelibsiz</h1>' +
         '<p>Kabinetga kirish uchun hisobingizni ulang. Tugmani bosing — Telegram botiga qaytib, so\'ralganda raqamingizni yuboring.</p>' +
         '<button class="btn full" id="link-btn" type="button">📱 Hisobni ulash</button>' +
@@ -322,6 +326,21 @@
         '<div class="sub">' + (s.balance > 0 ? "Xizmatlarga chek yuklamasdan to'lashingiz mumkin" : "Oldindan pul kiritib qo'ysangiz, to'lov bir bosishda bo'ladi") + '</div>' +
         '<div class="acts"><a class="btn" href="#/topup">+ Hisobni to\'ldirish</a><a class="btn ghost" href="#/payments">Tarix</a></div>' +
       '</div>';
+
+    if (s.next) {
+      var n = s.next, nl = n.days_left;
+      var nTone = n.suspended || nl < 0 ? 'bad' : (nl <= 3 && !n.covered ? 'warn' : 'info');
+      var nWhen = n.suspended ? "to'xtatilgan" : nl < 0 ? ((-nl) + " kun o'tdi") : nl === 0 ? 'bugun' : (nl + ' kun qoldi');
+      var nHint = n.covered ? '🔄 Balansdan avtomatik uzaytiriladi'
+        : n.auto_renew ? ('🔄 Avto-uzaytirish uchun balansda ' + money(n.amount - s.balance) + ' yetmaydi')
+        : "Avto-uzaytirish o'chiq — muddatgacha to'lov qiling";
+      html += '' +
+        '<div class="c-notice ' + nTone + '"><span class="ic">📅</span><div class="bd">' +
+          '<b>Obuna tugash sanasi: ' + fmtDate(n.paid_until) + '</b>' +
+          esc(n.name) + ' · ' + nWhen + ' · keyingi to\'lov ' + money(n.amount) + ' (' + esc(n.period) + ')' +
+          '<div style="margin-top:4px">' + nHint + '</div>' +
+        '</div></div>';
+    }
 
     if (s.rejected) {
       html += '' +
@@ -380,9 +399,11 @@
             '<div class="bd">' +
               '<b>' + esc(h.kind === 'topup' ? "Hisobni to'ldirish" : h.service_name) + '</b>' +
               '<div class="sub">' + fmtDate(h.created_at) +
-                (h.kind === 'payment' ? (' · ' + h.months + ' oy') : '') +
+                (h.kind === 'payment' ? (' · ' + (h.months === 12 ? '1 yil' : h.months + ' oy')) : '') +
                 (h.comment === "Balansdan to'landi" ? ' · balansdan' : '') +
+                (h.comment === 'Avto-uzaytirish' ? ' · 🔄 avto' : '') +
               '</div>' +
+              (h.kind === 'payment' && h.status === 'approved' && h.period_end ? ('<div class="sub">📅 ' + fmtDate(h.period_end) + ' gacha uzaytirildi</div>') : '') +
               (h.status === 'rejected' && h.admin_note ? ('<div class="why">Sabab: ' + esc(h.admin_note) + '</div>') : '') +
             '</div>' +
             '<div class="rt"><div class="amt">' + money(h.amount) + '</div><span class="badge ' + b[0] + '">' + b[1] + '</span></div>' +
@@ -436,9 +457,17 @@
     }
 
     var balance = session.balance;
-    var months = [1, 3, 6, 12];
-    var canBalance = balance >= service.price;
-    var firstAffordable = months.find(function (m) { return balance >= service.price * m; }) || 1;
+    // Tarif variantlari serverdan (billing.planOptions): 12 oy = yillik narx, agar belgilangan bo'lsa
+    var plans = service.plans || [1, 3, 6, 12].map(function (m) { return { months: m, label: m + ' oy', amount: service.price * m, save: 0 }; });
+    var yearly = service.price_year > 0;
+    var canBalance = plans.some(function (p) { return balance >= p.amount; });
+    var firstAffordable = plans.find(function (p) { return balance >= p.amount; }) || plans[0];
+    function chip(p, disabled, checked) {
+      return '<label class="chip"><input type="radio" name="months" value="' + p.months + '" data-amount="' + p.amount + '" data-label="' + esc(p.label) + '" ' +
+        (disabled ? 'disabled' : '') + ' ' + (checked ? 'checked' : '') + '>' +
+        '<span>' + esc(p.label) + '<i>' + money(p.amount).replace(" so'm", '') + '</i></span></label>';
+    }
+    var yp = plans.find(function (p) { return p.months === 12; });
 
     var html = '<main class="c-wrap flow">';
     html += '<div class="flow-head"><a class="back" href="#/" aria-label="Orqaga">←</a><h1>To\'lov</h1></div>';
@@ -447,7 +476,7 @@
       '<div class="c-svc"><div class="hd">' +
         '<div class="ico">' + (service.type === 'sayt' ? '🌐' : '🤖') + '</div>' +
         '<div class="nm"><b>' + esc(service.name) + '</b>' +
-          '<div class="sub"><b>' + money(service.price) + '</b> / oy</div>' +
+          '<div class="sub"><b>' + money(service.price) + '</b> / oy' + (yearly ? ' · <b>' + money(service.price_year) + '</b> / yil' : '') + '</div>' +
           '<div class="sub">' + fmtDate(service.paid_until) + ' gacha</div>' +
         '</div>' +
       '</div></div>';
@@ -457,13 +486,9 @@
       html += '<form class="card" id="balance-form" data-price="' + service.price + '">';
       html += '<div class="small muted">Balansingiz: <b>' + money(balance) + '</b> — chek yuklash va admin tasdiqlashi kerak emas, muddat darhol uzayadi.</div>';
       html += '<label>Necha oyga?</label><div class="chips">';
-      months.forEach(function (m) {
-        html += '<label class="chip"><input type="radio" name="months" value="' + m + '" ' +
-          (balance < service.price * m ? 'disabled' : '') + ' ' + (m === firstAffordable ? 'checked' : '') + '>' +
-          '<span>' + m + ' oy<i>' + money(service.price * m).replace(" so'm", '') + '</i></span></label>';
-      });
+      plans.forEach(function (p) { html += chip(p, balance < p.amount, p.months === firstAffordable.months); });
       html += '</div>';
-      html += '<div class="sum-card"><div class="lbl">Balansdan yechiladi</div><div class="big" data-total>' + money(service.price * firstAffordable) + '</div><div class="note" data-total-note>' + firstAffordable + ' oy uchun</div></div>';
+      html += '<div class="sum-card"><div class="lbl">Balansdan yechiladi</div><div class="big" data-total>' + money(firstAffordable.amount) + '</div><div class="note" data-total-note>' + esc(firstAffordable.label) + ' uchun</div></div>';
       html += '<button class="btn full" type="submit">💰 Balansdan to\'lash</button></form></div>';
       html += '<div class="center muted small" style="margin:6px 0 16px">— yoki —</div>';
     }
@@ -471,12 +496,10 @@
     html += '<div class="c-section"><div class="cap">Kartaga o\'tkazib, chek yuklash</div>';
     html += '<form class="card" id="receipt-form" data-price="' + service.price + '">';
     html += '<label>Necha oyga to\'laysiz?</label><div class="chips">';
-    months.forEach(function (m) {
-      html += '<label class="chip"><input type="radio" name="months" value="' + m + '" ' + (m === 1 ? 'checked' : '') + '>' +
-        '<span>' + m + ' oy<i>' + money(service.price * m).replace(" so'm", '') + '</i></span></label>';
-    });
+    plans.forEach(function (p) { html += chip(p, false, p.months === 1); });
     html += '</div>';
-    html += '<div class="sum-card"><div class="lbl">To\'lanadigan summa</div><div class="big" data-total>' + money(service.price) + '</div><div class="note" data-total-note>1 oy uchun</div><hr><div class="lbl">Shu kartaga o\'tkazing</div>' + bankCardHtml(session.settings) + '</div>';
+    if (yp && yp.save > 0) html += '<div class="small muted" style="margin-top:6px">💡 1 yilga to\'lasangiz <b>' + money(yp.save) + '</b> tejaysiz</div>';
+    html += '<div class="sum-card"><div class="lbl">To\'lanadigan summa</div><div class="big" data-total>' + money(plans[0].amount) + '</div><div class="note" data-total-note>1 oy uchun</div><hr><div class="lbl">Shu kartaga o\'tkazing</div>' + bankCardHtml(session.settings) + '</div>';
     html += '' +
       '<label>Chek rasmi</label>' +
       '<div class="file-pick"><label class="zone"><input type="file" name="receipt" accept="image/*,.pdf" required>' +
@@ -488,10 +511,43 @@
     if (session.settings.pay_note) html += '<p class="muted small center" style="margin:10px 0 0">' + esc(session.settings.pay_note) + '</p>';
     html += '</form></div>';
 
+    // Avto-uzaytirish va tarif
+    html += '<div class="c-section"><div class="cap">Avto-uzaytirish</div><form class="card" id="renew-form">';
+    html += '<label style="font-weight:400;display:flex;gap:8px;align-items:center"><input type="checkbox" name="auto_renew" value="1" ' + (service.auto_renew ? 'checked' : '') + ' style="width:auto;min-height:0"> Muddat tugaganda balansdan avtomatik to\'lansin</label>';
+    if (yearly) {
+      html += '<label>Tarif</label><div class="chips" style="grid-template-columns:repeat(2,1fr)">' +
+        '<label class="chip"><input type="radio" name="renew_months" value="1" ' + (service.renew_months !== 12 ? 'checked' : '') + '><span>Oylik<i>' + money(service.price).replace(" so'm", '') + '</i></span></label>' +
+        '<label class="chip"><input type="radio" name="renew_months" value="12" ' + (service.renew_months === 12 ? 'checked' : '') + '><span>Yillik<i>' + money(service.price_year).replace(" so'm", '') + '</i></span></label></div>';
+    }
+    html += '<p class="small muted" style="margin:8px 0">Muddat tugaydigan kuni balansingizdan yechiladi. Eslatma Telegram orqali 3 va 1 kun oldin keladi.</p>';
+    html += '<button class="btn full ghost" type="submit">Saqlash</button></form></div>';
+
     html += '</main>';
     root.innerHTML = html;
 
     bindCopy(root);
+
+    var renewForm = document.getElementById('renew-form');
+    renewForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var rm = renewForm.querySelector('input[name="renew_months"]:checked');
+      var btn = renewForm.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      try {
+        var r = await api('/tg/renewal', {
+          serviceId: service.id,
+          auto_renew: renewForm.querySelector('input[name="auto_renew"]').checked,
+          renew_months: rm ? Number(rm.value) : 1,
+        });
+        if (r.ok) {
+          toast(r.auto_renew ? ('Avto-uzaytirish yoqildi (' + (r.renew_months === 12 ? 'yillik' : 'oylik') + ')') : "Avto-uzaytirish o'chirildi");
+          await loadSession(true);
+        } else toast(r.error || 'Xatolik');
+      } catch (err) {
+        toast('Xatolik yuz berdi');
+      }
+      btn.disabled = false;
+    });
 
     var balanceForm = document.getElementById('balance-form');
     if (balanceForm) {

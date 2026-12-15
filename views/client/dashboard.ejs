@@ -22,6 +22,26 @@
   </div>
 </div>
 
+<% if (next) { %>
+  <%
+    const nl = next.days_left;
+    const nTone = next.suspended || nl < 0 ? 'bad' : (nl <= 3 && !next.covered ? 'warn' : 'info');
+    const nWhen = next.suspended ? "to'xtatilgan" : nl < 0 ? `${-nl} kun o'tdi` : nl === 0 ? 'bugun' : `${nl} kun qoldi`;
+  %>
+  <div class="c-notice <%= nTone %>">
+    <span class="ic">📅</span>
+    <div class="bd">
+      <b>Obuna tugash sanasi: <%= u.fmtDate(next.paid_until) %></b>
+      <%= next.name %> · <%= nWhen %> · keyingi to'lov <%= u.money(next.amount) %> (<%= next.period %>)
+      <div style="margin-top:4px">
+        <% if (next.covered) { %>🔄 Balansdan avtomatik uzaytiriladi
+        <% } else if (next.auto_renew) { %>🔄 Avto-uzaytirish uchun balansda <%= u.money(next.amount - balance) %> yetmaydi
+        <% } else { %>Avto-uzaytirish o'chiq — muddatgacha to'lov qiling<% } %>
+      </div>
+    </div>
+  </div>
+<% } %>
+
 <% if (rejected) { %>
   <div class="c-notice bad">
     <span class="ic">⚠️</span>

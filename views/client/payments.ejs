@@ -28,9 +28,13 @@
           <b><%= h.kind === 'topup' ? "Hisobni to'ldirish" : h.service_name %></b>
           <div class="sub">
             <%= u.fmtDate(h.created_at) %>
-            <% if (h.kind === 'payment') { %> · <%= h.months %> oy<% } %>
+            <% if (h.kind === 'payment') { %> · <%= h.months === 12 ? '1 yil' : h.months + ' oy' %><% } %>
             <% if (h.comment === "Balansdan to'landi") { %> · balansdan<% } %>
+            <% if (h.comment === 'Avto-uzaytirish') { %> · 🔄 avto<% } %>
           </div>
+          <% if (h.kind === 'payment' && h.status === 'approved' && h.period_end) { %>
+            <div class="sub">📅 <%= u.fmtDate(h.period_end) %> gacha uzaytirildi</div>
+          <% } %>
           <% if (h.status === 'rejected' && h.admin_note) { %>
             <div class="why">Sabab: <%= h.admin_note %></div>
           <% } %>

@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const rateLimit = require('express-rate-limit');
 const { db } = require('../db');
 const upload = require('./upload');
+const limits = require('../limits');
 const tg = require('../telegram');
 const billing = require('../billing');
 const { normPhone, token, esc, money } = require('../utils');
@@ -14,7 +15,11 @@ const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: "Ju
 function auth(req, res, next) {
   if (!req.session.clientId) return res.redirect('/login');
   const client = db.prepare('SELECT * FROM clients WHERE id = ?').get(req.session.clientId);
-  if (!client) { req.session.clientId = null; return res.redirect('/login'); }
+  // Parol almashtirilgan bo'lsa (session_ver oshgan), eski sessiyalar bekor
+  if (!client || (req.session.ver || 0) !== client.session_ver) {
+    req.session.clientId = null;
+    return res.redirect('/login');
+  }
   req.client = client;
   res.locals.me = client;
   next();
@@ -33,6 +38,7 @@ router.post('/login', loginLimiter, (req, res) => {
     return res.redirect('/login');
   }
   req.session.clientId = c.id;
+  req.session.ver = c.session_ver;
   res.redirect('/');
 });
 
@@ -66,6 +72,7 @@ router.get('/', auth, (req, res) => {
     services, pendingByService,
     balance: req.client.balance,
     rejected,
+    next: billing.nextDue(req.client.id),
     botUsername: tg.getBotUsername(),
   });
 });
@@ -87,16 +94,25 @@ router.post('/telegram-unlink', auth, (req, res) => {
 router.get('/pay/:id', auth, (req, res) => {
   const service = db.prepare('SELECT * FROM services WHERE id = ? AND client_id = ?').get(req.params.id, req.client.id);
   if (!service) return res.redirect('/');
-  res.render('client/pay', { title: "To'lov", service, balance: req.client.balance });
+  res.render('client/pay', { title: "To'lov", service, plans: billing.planOptions(service), balance: req.client.balance });
 });
 
 router.post('/pay/:id/balance', auth, async (req, res) => {
   const service = db.prepare('SELECT * FROM services WHERE id = ? AND client_id = ?').get(req.params.id, req.client.id);
   if (!service) return res.redirect('/');
-  const months = Math.min(12, Math.max(1, parseInt(req.body.months, 10) || 1));
-  const r = await billing.payFromBalance(service.id, months);
+  const r = await billing.payFromBalance(service.id, billing.clampMonths(req.body.months));
   req.flash(r.ok ? 'success' : 'error', r.ok ? `To'landi! Yangi muddat: ${r.paid_until}` : r.error);
   res.redirect(r.ok ? '/' : `/pay/${service.id}`);
+});
+
+// Avto-uzaytirish va tarif (oylik/yillik) — mijoz o'zi tanlaydi
+router.post('/pay/:id/renewal', auth, (req, res) => {
+  const r = billing.setRenewal(req.params.id, req.client.id, { auto_renew: req.body.auto_renew, renew_months: req.body.renew_months });
+  if (!r.ok) return res.redirect('/');
+  req.flash('success', r.auto_renew
+    ? `Avto-uzaytirish yoqildi (${r.renew_months === 12 ? 'yillik' : 'oylik'}). Muddat tugaganda balansdan yechiladi.`
+    : "Avto-uzaytirish o'chirildi");
+  res.redirect(`/pay/${req.params.id}`);
 });
 
 router.post('/pay/:id', auth, (req, res, next) => {
@@ -106,10 +122,14 @@ router.post('/pay/:id', auth, (req, res, next) => {
   });
 }, (req, res) => {
   const service = db.prepare('SELECT * FROM services WHERE id = ? AND client_id = ?').get(req.params.id, req.client.id);
-  if (!service) return res.redirect('/');
+  if (!service) { upload.removeFile(req.file); return res.redirect('/'); }
   if (!req.file) { req.flash('error', 'Chek rasmini yuklang'); return res.redirect(`/pay/${service.id}`); }
-  const months = Math.min(12, Math.max(1, parseInt(req.body.months, 10) || 1));
-  const amount = service.price * months;
+  const limitErr = !upload.looksValid(req.file.path)
+    ? "Fayl buzilgan yoki rasm/PDF emas. Chekning skrinshotini yuklang."
+    : limits.paymentUploadError(req.client.id, service.id);
+  if (limitErr) { upload.removeFile(req.file); req.flash('error', limitErr); return res.redirect(`/pay/${service.id}`); }
+  const months = billing.clampMonths(req.body.months);
+  const amount = billing.priceFor(service, months);
   const comment = (req.body.comment || '').slice(0, 500) || null;
   const r = db.prepare('INSERT INTO payments (client_id, service_id, months, amount, receipt_path, comment) VALUES (?, ?, ?, ?, ?, ?)')
     .run(req.client.id, service.id, months, amount, req.file.path, comment);
@@ -123,7 +143,7 @@ router.post('/pay/:id', auth, (req, res, next) => {
 
 // ---------- To'lovlar tarixi: to'lovlar va hisob to'ldirishlar bitta ro'yxatda ----------
 router.get('/payments', auth, (req, res) => {
-  const payments = db.prepare(`SELECT p.id, p.created_at, p.amount, p.status, p.admin_note, p.comment, p.months,
+  const payments = db.prepare(`SELECT p.id, p.created_at, p.amount, p.status, p.admin_note, p.comment, p.months, p.period_end,
       s.name AS service_name, s.type AS type
     FROM payments p JOIN services s ON s.id = p.service_id
     WHERE p.client_id = ? ORDER BY p.created_at DESC, p.id DESC LIMIT 50`).all(req.client.id)
@@ -178,9 +198,13 @@ router.post('/topup', auth, (req, res, next) => {
     next();
   });
 }, (req, res) => {
-  const amount = Math.max(1000, parseInt(String(req.body.amount).replace(/\D/g, ''), 10) || 0);
-  if (!req.body.amount || !amount) { req.flash('error', "To'g'ri summa kiriting (kamida 1 000 so'm)"); return res.redirect('/topup'); }
-  if (!req.file) { req.flash('error', 'Chek rasmini yuklang'); return res.redirect('/topup'); }
+  const fail = msg => { upload.removeFile(req.file); req.flash('error', msg); res.redirect('/topup'); };
+  const amount = limits.parseAmount(req.body.amount);
+  if (!amount) return fail("To'g'ri summa kiriting (kamida 1 000 so'm)");
+  if (!req.file) return fail('Chek rasmini yuklang');
+  if (!upload.looksValid(req.file.path)) return fail('Fayl buzilgan yoki rasm/PDF emas. Chekning skrinshotini yuklang.');
+  const limitErr = limits.topupUploadError(req.client.id);
+  if (limitErr) return fail(limitErr);
   const comment = (req.body.comment || '').slice(0, 500) || null;
   billing.requestTopup(req.client.id, amount, req.file.path, comment).catch(console.error);
   req.flash('success', "So'rov yuborildi! Admin tekshirib tasdiqlagach, balansingiz to'ldiriladi.");
@@ -204,8 +228,10 @@ router.post('/profile/password', auth, (req, res) => {
   if (!new_password || new_password.length < 6) {
     req.flash('error', "Yangi parol kamida 6 belgi bo'lsin"); return res.redirect('/profile');
   }
-  db.prepare('UPDATE clients SET password_hash = ? WHERE id = ?').run(bcrypt.hashSync(new_password, 10), req.client.id);
-  req.flash('success', "Parol o'zgartirildi");
+  // Boshqa qurilmalardagi sessiyalar bekor bo'ladi, joriy sessiya yangi versiyani oladi
+  db.prepare('UPDATE clients SET password_hash = ?, session_ver = session_ver + 1 WHERE id = ?').run(bcrypt.hashSync(new_password, 10), req.client.id);
+  req.session.ver = req.client.session_ver + 1;
+  req.flash('success', "Parol o'zgartirildi. Boshqa qurilmalardan chiqarildingiz.");
   res.redirect('/profile');
 });
 
