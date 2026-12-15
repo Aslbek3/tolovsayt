@@ -16,17 +16,17 @@
 %>
 <div class="c-svc <%= cls %>">
   <div class="hd">
-    <div class="ico <%= s.type === 'sayt' ? 'ico-site' : 'ico-bot' %>"><%= s.type === 'sayt' ? '🌐' : '🤖' %></div>
+    <div class="ico <%= s.type === 'sayt' ? 'ico-site' : 'ico-bot' %>"><%- u.icon(s.type === 'sayt' ? 'globe' : 'bot') %></div>
     <div class="nm">
       <b><%= s.name %></b>
-      <div class="sub"><b><%= u.money(s.renew_months === 12 && s.price_year > 0 ? s.price_year : s.price) %></b> / <%= s.renew_months === 12 && s.price_year > 0 ? 'yil' : 'oy' %><% if (s.auto_renew) { %> · 🔄 avto<% } %></div>
+      <div class="sub"><b><%= u.money(s.renew_months === 12 && s.price_year > 0 ? s.price_year : s.price) %></b> / <%= s.renew_months === 12 && s.price_year > 0 ? 'yil' : 'oy' %><% if (s.auto_renew) { %> · <%- u.icon('refresh') %> avto<% } %></div>
     </div>
     <%- include('badge', { s: s }) %>
   </div>
 
   <div class="bar"><i style="width: <%= pct %>%"></i></div>
   <% if (s.client_control !== 0 && (s.pm2_name || /\bpm2\s/.test(s.stop_cmd || s.start_cmd || ''))) { %>
-    <a class="c-manage" href="/xizmat/<%= s.id %>">⚙️ Holat, restart va loglar</a>
+    <a class="c-manage" href="/xizmat/<%= s.id %>"><%- u.icon('terminal') %>Holat, restart va loglar</a>
   <% } %>
 
   <div class="ft">
@@ -47,7 +47,7 @@
   <% } %>
 
   <%# Xizmatni boshqa mijozga o'tkazish (BotFather'dagi kabi), qarang: src/routes/transfer.js %>
-  <div style="margin-top:8px; text-align:right">
-    <a class="muted small" href="/transfer/<%= s.id %>" style="text-decoration:none">🔁 Boshqa mijozga o'tkazish</a>
+  <div class="c-svc-more">
+    <a href="/transfer/<%= s.id %>"><%- u.icon('swap') %>Boshqa mijozga o'tkazish</a>
   </div>
 </div>

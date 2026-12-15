@@ -11,17 +11,17 @@
 
 <div class="c-head">
   <div>
-    <div class="hi"><%= s.type === 'sayt' ? '🌐 Sayt' : '🤖 Bot' %></div>
+    <div class="hi"><%- u.icon(s.type === 'sayt' ? 'globe' : 'bot') %><%= s.type === 'sayt' ? 'Sayt' : 'Bot' %></div>
     <div class="who"><%= s.name %></div>
   </div>
-  <a class="icon-btn" href="/" title="Asosiy" aria-label="Asosiy">←</a>
+  <a class="icon-btn" href="/" title="Asosiy" aria-label="Asosiy"><%- u.icon('back') %></a>
 </div>
 
 <div class="c-section">
   <div class="card cm-status cm-<%= view[0] %>" style="margin-bottom:0">
     <div class="row between" style="align-items:flex-start">
       <div>
-        <div class="cm-state"><%= view[1] %> <b><%= view[2] %></b></div>
+        <div class="cm-state"><span class="cm-dot"></span><b><%= view[2] %></b></div>
         <div class="muted small" style="margin-top:3px"><%= view[3] %></div>
       </div>
     </div>
@@ -34,7 +34,7 @@
     <% } %>
     <% if (s.status === 'active' && proc) { %>
       <form method="post" action="/xizmat/<%= s.id %>/restart" onsubmit="this.querySelector('button').classList.add('is-busy')">
-        <button class="btn full" type="submit" <%= waitSec ? 'disabled' : '' %>>🔄 Qayta ishga tushirish<%= waitSec ? ` (${waitSec} s)` : '' %></button>
+        <button class="btn full" type="submit" <%= waitSec ? 'disabled' : '' %>><%- u.icon('refresh') %>Qayta ishga tushirish<%= waitSec ? ` (${waitSec} s)` : '' %></button>
       </form>
       <p class="muted micro" style="margin:8px 0 0">Bot javob bermay qolsa yoki sozlamalari yangilangan bo'lsa ishlating. Admin xabardor qilinadi.</p>
     <% } else if (s.status !== 'active') { %>
@@ -51,7 +51,7 @@
     </select><button class="btn sm ghost" type="submit" title="Yangilash">⟳</button></form>
   </div>
   <% if (l.err.text) { %>
-    <div class="muted micro" style="margin:10px 0 4px">⚠️ Xatolar</div>
+    <div class="muted micro" style="margin:10px 0 4px"><%- u.icon('alert') %> Xatolar</div>
     <pre class="mon-log mon-log-err cm-log"><%= l.err.text %></pre>
   <% } %>
   <div class="muted micro" style="margin:10px 0 4px">Chiqish</div>

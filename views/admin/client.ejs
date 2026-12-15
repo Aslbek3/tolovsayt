@@ -1,5 +1,5 @@
 <%- include('../partials/header') %>
-<a href="/admin/clients" class="small">← Mijozlar</a>
+<a href="/admin/clients" class="small back-link"><%- u.icon('back') %>Mijozlar</a>
 <h1 style="margin-top:8px"><%= c.name %> <span class="muted small"><%= u.fmtPhone(c.phone) %></span></h1>
 
 <div class="card row between">
@@ -9,8 +9,8 @@
   </div>
   <form class="inline" method="post" action="/admin/clients/<%= c.id %>/balance" onsubmit="return confirm('Balansni o\'zgartirasizmi?')">
     <input name="amount" type="text" inputmode="numeric" placeholder="masalan 50000" style="width:160px" required>
-    <button name="direction" value="add" class="btn sm" title="Naqd yoki boshqa yo'l bilan qabul qilingan to'lovni balansga qo'shish">➕ Qo'shish</button>
-    <button name="direction" value="subtract" class="btn sm ghost" title="Balansdan ayirish (masalan noto'g'ri qo'shilganini tuzatish uchun)">➖ Ayirish</button>
+    <button name="direction" value="add" class="btn sm" title="Naqd yoki boshqa yo'l bilan qabul qilingan to'lovni balansga qo'shish"><%- u.icon('plus') %>Qo'shish</button>
+    <button name="direction" value="subtract" class="btn sm ghost" title="Balansdan ayirish (masalan noto'g'ri qo'shilganini tuzatish uchun)"><%- u.icon('minus') %>Ayirish</button>
   </form>
 </div>
 

@@ -1,9 +1,9 @@
 <%- include('../partials/header') %>
 <link rel="stylesheet" href="/static/monitor.css">
-<a href="/admin/monitor" class="small">← Monitoring</a>
+<a href="/admin/monitor" class="small back-link"><%- u.icon('back') %>Monitoring</a>
 <div class="row between" style="margin-top:8px">
-  <h1>🔑 <%= proc.name %> <span class="muted" style="font-weight:500">.env</span></h1>
-  <a class="btn sm ghost" href="/admin/monitor/p/<%= encodeURIComponent(proc.name) %>/logs">📄 Loglar</a>
+  <h1><%- u.icon('key') %><%= proc.name %> <span class="muted" style="font-weight:500">.env</span></h1>
+  <a class="btn sm ghost" href="/admin/monitor/p/<%= encodeURIComponent(proc.name) %>/logs"><%- u.icon('logs') %>Loglar</a>
 </div>
 <p class="muted small" style="margin-top:0">
   <code><%= file %></code><%= exists ? '' : " — hali yo'q, saqlaganda yaratiladi" %>
@@ -16,7 +16,7 @@
   <div class="env-grid">
     <% rows.forEach(r => { %>
     <div class="env-row">
-      <label class="env-key" for="v_<%= r.key %>"><code><%= r.key %></code><% if (r.secret) { %> <span class="badge gray" title="Qiymat ko'rsatilmaydi">🔒 maxfiy</span><% } %></label>
+      <label class="env-key" for="v_<%= r.key %>"><code><%= r.key %></code><% if (r.secret) { %> <span class="badge gray" title="Qiymat ko'rsatilmaydi"><%- u.icon('lock') %> maxfiy</span><% } %></label>
       <% if (r.secret) { %>
         <input id="v_<%= r.key %>" name="val:<%= r.key %>" type="password" value="" placeholder="<%= r.empty ? "(bo'sh)" : r.masked + " — o'zgartirmaslik uchun bo'sh qoldiring" %>" autocomplete="new-password" spellcheck="false">
       <% } else { %>
@@ -36,7 +36,7 @@
 
   <label class="mon-check" style="margin-top:18px !important"><input type="checkbox" name="restart" value="1" checked> Saqlagach botni qayta ishga tushirish (yangi qiymatlar kuchga kirishi uchun)</label>
   <p class="muted micro">Eski nusxa <code>.env.bak</code> ga saqlanadi. O'zgargan kalit nomlari (qiymatlarsiz) adminlarga Telegramda xabar qilinadi.</p>
-  <button class="btn">💾 Saqlash</button>
+  <button class="btn"><%- u.icon('check') %>Saqlash</button>
 </form>
 <script>
 document.getElementById('envAdd').addEventListener('click', function () {

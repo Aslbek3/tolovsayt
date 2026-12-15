@@ -22,6 +22,7 @@
 
   window.MiniManage = function (id, h) {
     var root = h.root, esc = h.esc;
+    var A = { icon: h.icon || function () { return ''; } };
     var lines = 100;
     var timer = null;
     var current = location.hash;
@@ -36,10 +37,10 @@
         : ['bad', '🔴', 'Ishlamayapti', "Qayta ishga tushirib ko'ring. Yordam bermasa, admin bilan bog'laning."];
       var s = d.service;
       var html = '<main class="c-wrap">' +
-        '<div class="c-head"><div><div class="hi">' + (s.type === 'sayt' ? '🌐 Sayt' : '🤖 Bot') + '</div><div class="who">' + esc(s.name) + '</div></div>' +
-        '<a class="icon-btn" href="#/" aria-label="Orqaga">←</a></div>' +
+        '<div class="c-head"><div><div class="hi">' + A.icon(s.type === 'sayt' ? 'globe' : 'bot') + (s.type === 'sayt' ? 'Sayt' : 'Bot') + '</div><div class="who">' + esc(s.name) + '</div></div>' +
+        '<a class="icon-btn" href="#/" aria-label="Orqaga">' + A.icon('back') + '</a></div>' +
         '<div class="c-section"><div class="card cm-status cm-' + v[0] + '" style="margin-bottom:0">' +
-          '<div class="cm-state">' + v[1] + ' <b>' + v[2] + '</b></div>' +
+          '<div class="cm-state"><span class="cm-dot"></span><b>' + v[2] + '</b></div>' +
           '<div class="muted small" style="margin-top:3px">' + esc(v[3]) + '</div>';
       if (p && st === 'online') {
         html += '<div class="kv cm-kv">' +
@@ -48,7 +49,7 @@
           '<div class="r"><span class="k">Qayta ishga tushgan</span><span class="v">' + p.restarts + ' marta</span></div></div>';
       }
       if (s.status === 'active' && p) {
-        html += '<button class="btn full" id="cmRestart"' + (d.waitSec ? ' disabled' : '') + '>🔄 Qayta ishga tushirish' + (d.waitSec ? ' (' + d.waitSec + ' s)' : '') + '</button>' +
+        html += '<button class="btn full" id="cmRestart"' + (d.waitSec ? ' disabled' : '') + '>' + A.icon('refresh') + 'Qayta ishga tushirish' + (d.waitSec ? ' (' + d.waitSec + ' s)' : '') + '</button>' +
           '<p class="muted micro" style="margin:8px 0 0">Bot javob bermay qolsa ishlating. Admin xabardor qilinadi.</p>';
       } else if (s.status !== 'active') {
         html += '<a class="btn full" href="#/pay/' + s.id + '">To\'lash</a>';
@@ -57,7 +58,7 @@
       if (d.logs) {
         html += '<div class="c-section"><div class="row between"><div class="cap" style="margin:0">Oxirgi loglar</div>' +
           '<button class="btn sm ghost" id="cmReload" type="button">⟳ Yangilash</button></div>';
-        if (d.logs.err) html += '<div class="muted micro" style="margin:10px 0 4px">⚠️ Xatolar</div><pre class="mon-log mon-log-err cm-log">' + esc(d.logs.err) + '</pre>';
+        if (d.logs.err) html += '<div class="muted micro" style="margin:10px 0 4px">' + A.icon('alert') + ' Xatolar</div><pre class="mon-log mon-log-err cm-log">' + esc(d.logs.err) + '</pre>';
         html += '<div class="muted micro" style="margin:10px 0 4px">Chiqish</div><pre class="mon-log cm-log">' + esc(d.logs.out || "Bo'sh") + '</pre>';
         if (lines < 500) html += '<button class="btn sm ghost" id="cmMore" type="button" style="margin-top:8px">Ko\'proq ko\'rsatish</button>';
         html += '</div>';

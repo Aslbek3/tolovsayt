@@ -8,12 +8,12 @@
     <div class="hi">Tarix</div>
     <div class="who">To'lovlar</div>
   </div>
-  <a class="icon-btn" href="/topup" title="Hisobni to'ldirish" aria-label="Hisobni to'ldirish">＋</a>
+  <a class="icon-btn" href="/topup" title="Hisobni to'ldirish" aria-label="Hisobni to'ldirish"><%- u.icon('plus') %></a>
 </div>
 
 <% if (!history.length) { %>
   <div class="c-empty">
-    <span class="em">🧾</span>
+    <span class="em"><%- u.icon('receipt') %></span>
     <b>Hali to'lov yo'q</b>
     To'lov qilganingizdan keyin barcha cheklar shu yerda saqlanadi.
     <a class="btn ghost" href="/">Xizmatlarimga qaytish</a>
@@ -23,17 +23,17 @@
     <% history.forEach(h => { %>
       <% const b = badgeOf[h.status] || ['gray', h.status]; %>
       <div class="c-item">
-        <div class="ico"><%= h.kind === 'topup' ? '💰' : (h.type === 'sayt' ? '🌐' : '🤖') %></div>
+        <div class="ico <%= h.kind === 'topup' ? 'ico-topup' : (h.type === 'sayt' ? 'ico-site' : 'ico-bot') %>"><%- u.icon(h.kind === 'topup' ? 'wallet' : (h.type === 'sayt' ? 'globe' : 'bot')) %></div>
         <div class="bd">
           <b><%= h.kind === 'topup' ? "Hisobni to'ldirish" : h.service_name %></b>
           <div class="sub">
             <%= u.fmtDate(h.created_at) %>
             <% if (h.kind === 'payment') { %> · <%= h.months === 12 ? '1 yil' : h.months + ' oy' %><% } %>
             <% if (h.comment === "Balansdan to'landi") { %> · balansdan<% } %>
-            <% if (h.comment === 'Avto-uzaytirish') { %> · 🔄 avto<% } %>
+            <% if (h.comment === 'Avto-uzaytirish') { %> · <%- u.icon('refresh') %> avto<% } %>
           </div>
           <% if (h.kind === 'payment' && h.status === 'approved' && h.period_end) { %>
-            <div class="sub">📅 <%= u.fmtDate(h.period_end) %> gacha uzaytirildi</div>
+            <div class="sub"><%- u.icon('calendar') %> <%= u.fmtDate(h.period_end) %> gacha uzaytirildi</div>
           <% } %>
           <% if (h.status === 'rejected' && h.admin_note) { %>
             <div class="why">Sabab: <%= h.admin_note %></div>

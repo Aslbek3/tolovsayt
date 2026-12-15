@@ -2,10 +2,11 @@
 <html lang="uz">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <%- include('theme') %>
   <title><%= title %> — <%= settings.site_name %></title>
   <%# Ichiga joylashtirilgan ikonka — brauzer /favicon.ico so'rab 404 olmasligi uchun %>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233758f9'/%3E%3Crect x='6' y='10' width='20' height='13' rx='2.5' fill='%23fff'/%3E%3Crect x='6' y='13.5' width='20' height='3' fill='%233758f9'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236d5df3'/%3E%3Crect x='6' y='10' width='20' height='13' rx='2.5' fill='%23fff'/%3E%3Crect x='6' y='13.5' width='20' height='3' fill='%236d5df3'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <%
@@ -16,30 +17,35 @@
   // Admin qobig'i (sidebar + mobil tortma menyu) faqat login sahifasidan tashqari ko'rsatiladi
   const isAdminShell = typeof admin !== 'undefined' && admin && ap !== '/admin/login';
   const admNav = [
-    { href: '/admin', ic: '📊', label: 'Panel', on: ap === '/admin' },
-    { href: '/admin/clients', ic: '👥', label: 'Mijozlar', on: ap.startsWith('/admin/clients') },
-    { href: '/admin/services', ic: '🧩', label: 'Xizmatlar', on: ap.startsWith('/admin/services') },
-    { href: '/admin/monitor', ic: (typeof monitorDown !== 'undefined' && monitorDown) ? '🔴' : '🖥️', label: 'Monitoring', on: ap.startsWith('/admin/monitor') },
-    { href: '/admin/payments', ic: '🧾', label: "To'lovlar", on: ap.startsWith('/admin/payments') },
-    { href: '/admin/topups', ic: '💰', label: "Pul qo'shish", on: ap.startsWith('/admin/topups') },
-    { href: '/admin/settings', ic: '⚙️', label: 'Sozlamalar', on: ap.startsWith('/admin/settings') },
+    { href: '/admin', ic: 'panel', label: 'Panel', on: ap === '/admin' },
+    { href: '/admin/clients', ic: 'users', label: 'Mijozlar', on: ap.startsWith('/admin/clients') },
+    { href: '/admin/services', ic: 'services', label: 'Xizmatlar', on: ap.startsWith('/admin/services') },
+    { href: '/admin/monitor', ic: 'monitor', down: typeof monitorDown !== 'undefined' && monitorDown, label: 'Monitoring', on: ap.startsWith('/admin/monitor') },
+    { href: '/admin/payments', ic: 'receipt', label: "To'lovlar", on: ap.startsWith('/admin/payments') },
+    { href: '/admin/topups', ic: 'wallet', label: "Pul qo'shish", on: ap.startsWith('/admin/topups') },
+    { href: '/admin/settings', ic: 'settings', label: 'Sozlamalar', on: ap.startsWith('/admin/settings') },
   ];
   const admCur = admNav.find(n => n.on);
 %>
-<body<%- isAdminShell ? ' class="adm-shell"' : '' %>>
+<body class="<%= isAdminShell ? 'adm-shell' : (ap === '/admin/login' ? 'adm-login-page' : '') %>">
+<% if (!isAdminShell) { %><%- include('theme_btn', { cls: 'floating' }) %><% } %>
 <% if (isAdminShell) { %>
   <header class="adm-topbar">
-    <button type="button" class="adm-burger" id="admBurger" aria-label="Menyu" aria-expanded="false" aria-controls="admSidebar">☰</button>
+    <button type="button" class="adm-burger" id="admBurger" aria-label="Menyu" aria-expanded="false" aria-controls="admSidebar"><%- u.icon('menu') %></button>
     <span class="adm-topbar-title"><%= admCur ? admCur.label : settings.site_name %></span>
+    <%- include('theme_btn') %>
   </header>
   <div class="adm-overlay" id="admOverlay"></div>
   <aside class="adm-sidebar" id="admSidebar">
     <div class="adm-sidebar-in">
     <a class="brand" href="/admin"><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="6" y="10" width="20" height="13" rx="2.5" fill="#fff"/><rect class="stripe" x="6" y="13.5" width="20" height="3"/></svg></span> <%= settings.site_name %> <small>admin</small></a>
     <nav class="adm-nav">
-      <% admNav.forEach(n => { %><a href="<%= n.href %>" class="<%= n.on ? 'on' : '' %>"><span class="ic"><%= n.ic %></span><%= n.label %></a><% }) %>
-      <form method="post" action="/admin/logout" class="adm-logout"><button class="link" type="submit"><span class="ic">⎋</span>Chiqish</button></form>
+      <% admNav.forEach(n => { %><a href="<%= n.href %>" class="<%= n.on ? 'on' : '' %>"><span class="ic<%= n.down ? ' down' : '' %>"><%- u.icon(n.down ? 'down' : n.ic) %></span><%= n.label %></a><% }) %>
     </nav>
+    <div class="adm-side-foot">
+      <form method="post" action="/admin/logout"><button class="link" type="submit"><%- u.icon('logout') %>Chiqish</button></form>
+      <%- include('theme_btn') %>
+    </div>
     </div>
   </aside>
   <script src="/static/admin.js" defer></script>

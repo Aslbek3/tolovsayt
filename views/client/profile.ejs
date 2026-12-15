@@ -5,7 +5,9 @@
     <div class="hi">Hisobim</div>
     <div class="who"><%= me.name %></div>
   </div>
-  <a class="icon-btn" href="/" title="Asosiy" aria-label="Asosiy">←</a>
+  <div class="tools">
+    <%- include('../partials/theme_btn') %>
+  </div>
 </div>
 
 <div class="c-section">
@@ -58,6 +60,15 @@
     <% if (summary.nearestDue) { %>
       <div class="r"><span class="k">Eng yaqin muddat</span><span class="v"><%= u.fmtDate(summary.nearestDue) %></span></div>
     <% } %>
+  </div>
+</div>
+
+<div class="c-section">
+  <div class="cap">Ko'rinish</div>
+  <div class="seg" role="group" aria-label="Mavzu">
+    <button type="button" data-theme-set="system"><%- u.icon('monitorSys') %>Tizim</button>
+    <button type="button" data-theme-set="light"><%- u.icon('sun') %>Yorug'</button>
+    <button type="button" data-theme-set="dark"><%- u.icon('moon') %>Qorong'i</button>
   </div>
 </div>
 

@@ -65,4 +65,12 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
-module.exports = { today, fmtDate, addMonths, daysBetween, daysLeft, money, token, normPhone, fmtPhone, esc };
+// SVG ikonka (/static/icons.svg dagi symbol). Shablonlarda: <%- u.icon('home') %>
+// Nom faqat ichki ro'yxatdan keladi — foydalanuvchi matni bu yerga tushmaydi.
+const ICON_VER = 1;
+function icon(name, cls) {
+  const n = String(name).replace(/[^a-zA-Z0-9-]/g, '');
+  return `<svg class="i${cls ? ' ' + cls : ''}" aria-hidden="true" focusable="false"><use href="/static/icons.svg?v=${ICON_VER}#i-${n}"></use></svg>`;
+}
+
+module.exports = { icon, today, fmtDate, addMonths, daysBetween, daysLeft, money, token, normPhone, fmtPhone, esc };

@@ -1,5 +1,5 @@
 <%- include('../partials/header') %>
-<a href="/admin/clients/<%= service.client_id %>" class="small">← <%= service.client_name %></a>
+<a href="/admin/clients/<%= service.client_id %>" class="small back-link"><%- u.icon('back') %><%= service.client_name %></a>
 <div class="row between" style="margin-top:8px">
   <h1><%= service.name %> <%- include('../partials/badge', { s: service }) %></h1>
   <div class="row">
@@ -40,7 +40,7 @@
 <%# Monitoring: pm2 jarayoni va sayt manzili. pm2 nomi bo'sh bo'lsa to'xtatish/yoqish buyrug'idan olinadi %>
 <% const _autoPm2 = ((service.stop_cmd || service.start_cmd || '').match(/\bpm2\s+(?:stop|start|restart|reload|delete)\s+["']?([^\s"';&|]+)/) || [])[1] || ''; %>
 <div class="card" id="monitoring">
-  <div class="row between"><h2>🖥️ Monitoring</h2><a class="small" href="/admin/monitor">Barcha jarayonlar →</a></div>
+  <div class="row between"><h2><%- u.icon('server') %>Monitoring</h2><a class="small" href="/admin/monitor">Barcha jarayonlar →</a></div>
   <p class="muted small">Ishlamay qolsa yoki sayt ochilmasa Telegramga xabar keladi. Holat, CPU, xotira va loglar "Monitoring" bo'limida.</p>
   <form method="post" action="/admin/monitor/service/<%= service.id %>">
     <div class="cols">
@@ -57,8 +57,8 @@
     </div>
     <label class="mon-check" style="margin-top:4px !important"><input type="checkbox" name="client_control" value="1" style="width:auto;margin:0" <%= service.client_control !== 0 ? 'checked' : '' %>> Mijoz kabinetidan o'zi restart qilishi va loglarni ko'rishi mumkin</label>
     <button class="btn sm" style="margin-top:6px">Saqlash</button>
-    <% if (service.pm2_name || _autoPm2) { %><a class="btn sm ghost" style="margin-top:6px" href="/admin/monitor/p/<%= encodeURIComponent(service.pm2_name || _autoPm2) %>/logs">📄 Loglar</a>
-    <a class="btn sm ghost" style="margin-top:6px" href="/admin/monitor/p/<%= encodeURIComponent(service.pm2_name || _autoPm2) %>/env">🔑 .env</a><% } %>
+    <% if (service.pm2_name || _autoPm2) { %><a class="btn sm ghost" style="margin-top:6px" href="/admin/monitor/p/<%= encodeURIComponent(service.pm2_name || _autoPm2) %>/logs"><%- u.icon('logs') %>Loglar</a>
+    <a class="btn sm ghost" style="margin-top:6px" href="/admin/monitor/p/<%= encodeURIComponent(service.pm2_name || _autoPm2) %>/env"><%- u.icon('key') %>.env</a><% } %>
   </form>
 </div>
 <%- include('../partials/footer') %>

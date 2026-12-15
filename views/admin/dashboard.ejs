@@ -1,7 +1,7 @@
 <%- include('../partials/header') %>
 <div class="row between">
   <h1>Boshqaruv paneli</h1>
-  <form method="post" action="/admin/run-check"><button class="btn sm ghost" title="Eslatmalarni yuborish va muddati o'tganlarni to'xtatish">⟳ Hozir tekshirish</button></form>
+  <form method="post" action="/admin/run-check"><button class="btn sm ghost" title="Eslatmalarni yuborish va muddati o'tganlarni to'xtatish"><%- u.icon('refresh') %>Hozir tekshirish</button></form>
 </div>
 
 <% if (!botUsername) { %>
@@ -9,16 +9,16 @@
 <% } %>
 
 <div class="stats">
-  <div class="stat"><span>Kutilayotgan to'lovlar</span><b style="color:var(--amber)"><%= stats.pending %></b></div>
-  <div class="stat"><span>Oylik daromad (faol)</span><b><%= u.money(stats.monthly) %></b></div>
-  <div class="stat"><span>Shu oy tushgan</span><b><%= u.money(stats.thisMonth) %></b></div>
-  <div class="stat"><span>Mijozlar</span><b><%= stats.clients %></b></div>
-  <div class="stat"><span>Faol / to'xtatilgan</span><b><%= stats.active %> / <span style="color:var(--red)"><%= stats.suspended %></span></b></div>
-  <div class="stat"><span>Mijozlar balansi (jami)</span><b><%= u.money(stats.totalBalance) %></b></div>
+  <div class="stat"><%- u.icon('clock', 'si') %><span>Kutilayotgan to'lovlar</span><b style="color:var(--amber)"><%= stats.pending %></b></div>
+  <div class="stat"><%- u.icon('coins', 'si') %><span>Oylik daromad (faol)</span><b><%= u.money(stats.monthly) %></b></div>
+  <div class="stat"><%- u.icon('wallet', 'si') %><span>Shu oy tushgan</span><b><%= u.money(stats.thisMonth) %></b></div>
+  <div class="stat"><%- u.icon('users', 'si') %><span>Mijozlar</span><b><%= stats.clients %></b></div>
+  <div class="stat"><%- u.icon('services', 'si') %><span>Faol / to'xtatilgan</span><b><%= stats.active %> / <span style="color:var(--red)"><%= stats.suspended %></span></b></div>
+  <div class="stat"><%- u.icon('card', 'si') %><span>Mijozlar balansi (jami)</span><b><%= u.money(stats.totalBalance) %></b></div>
 </div>
 
 <div class="card">
-  <h2>⏳ Tasdiqlash kutilayotgan to'lovlar</h2>
+  <h2><%- u.icon('clock') %>Tasdiqlash kutilayotgan to'lovlar</h2>
   <% if (!pendingPayments.length) { %><p class="muted">Yangi to'lovlar yo'q.</p><% } else { %>
   <div class="table-wrap adm-desktop-only">
     <table>
@@ -35,7 +35,7 @@
 </div>
 
 <div class="card">
-  <h2>💰 Tasdiqlash kutilayotgan "hisobga pul qo'shish" so'rovlari</h2>
+  <h2><%- u.icon('wallet') %>Tasdiqlash kutilayotgan "hisobga pul qo'shish" so'rovlari</h2>
   <% if (!pendingTopups.length) { %><p class="muted">Yangi so'rov yo'q.</p><% } else { %>
   <div class="table-wrap adm-desktop-only">
     <table>
@@ -52,7 +52,7 @@
 </div>
 
 <div class="card">
-  <h2>📅 Muddati yaqin va o'tgan xizmatlar (7 kun)</h2>
+  <h2><%- u.icon('calendar') %>Muddati yaqin va o'tgan xizmatlar (7 kun)</h2>
   <% if (!due.length) { %><p class="muted">Hammasi joyida.</p><% } else { %>
   <div class="table-wrap">
     <table class="adm-cardify">

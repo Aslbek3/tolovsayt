@@ -12,9 +12,9 @@
   <td>
     <% if (t.status === 'pending') { %>
       <div class="actions">
-        <form class="inline" method="post" action="/admin/topups/<%= t.id %>/approve"><button class="btn sm green">✓ Tasdiqlash</button></form>
+        <form class="inline" method="post" action="/admin/topups/<%= t.id %>/approve"><button class="btn sm green"><%- u.icon('check') %>Tasdiqlash</button></form>
         <form class="inline" method="post" action="/admin/topups/<%= t.id %>/reject" onsubmit="const r=prompt('Rad etish sababi:');if(r===null)return false;this.note.value=r;">
-          <input type="hidden" name="note"><button class="btn sm red">✕ Rad</button>
+          <input type="hidden" name="note"><button class="btn sm red"><%- u.icon('x') %>Rad</button>
         </form>
       </div>
     <% } else if (t.status === 'approved') { %><span class="badge green">Tasdiqlangan</span>

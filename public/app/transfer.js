@@ -15,9 +15,9 @@
     var esc = A.esc;
 
     function head(title, back) {
-      return '<div class="flow-head"><a class="back" href="' + back + '" aria-label="Orqaga">←</a><h1>' + title + '</h1></div>' +
+      return '<div class="flow-head"><a class="back" href="' + back + '" aria-label="Orqaga">' + A.icon('back') + '</a><h1>' + title + '</h1></div>' +
         '<div class="c-svc"><div class="hd">' +
-          '<div class="ico ' + (service.type === 'sayt' ? 'ico-site' : 'ico-bot') + '">' + (service.type === 'sayt' ? '🌐' : '🤖') + '</div>' +
+          '<div class="ico ' + (service.type === 'sayt' ? 'ico-site' : 'ico-bot') + '">' + A.icon(service.type === 'sayt' ? 'globe' : 'bot') + '</div>' +
           '<div class="nm"><b>' + esc(service.name) + '</b><div class="sub">' + A.fmtDate(service.paid_until) + ' gacha to\'langan</div></div>' +
         '</div></div>';
     }
@@ -30,12 +30,12 @@
     function renderForm(phone, error) {
       var html = '<main class="c-wrap flow">' + head("Boshqa mijozga o'tkazish", '#/');
       if (pending) {
-        html += notice('warn', '⏳', "Hozircha o'tkazib bo'lmaydi",
+        html += notice('warn', A.icon('clock'), "Hozircha o'tkazib bo'lmaydi",
           "Bu xizmat bo'yicha chek tekshirilmoqda. Admin ko'rib chiqishini kuting, so'ng o'tkazing.");
         root.innerHTML = html + '</main>';
         return;
       }
-      html += notice('info', '🔁', 'Qanday ishlaydi',
+      html += notice('info', A.icon('swap'), 'Qanday ishlaydi',
         "Xizmat to'langan muddati bilan birga boshqa mijozning kabinetiga o'tadi. Keyingi to'lovlar undan bo'ladi. " +
         'Qabul qiluvchi saytda hisobga ega bo\'lishi shart.');
       if (error) html += '<div class="alert error">' + esc(error) + '</div>';
@@ -68,7 +68,7 @@
           '<div class="r"><span class="k">Mijoz</span><span class="v">' + esc(to.name) + '</span></div>' +
           '<div class="r"><span class="k">Telefon</span><span class="v">' + esc(to.phone) + '</span></div>' +
         '</div></div>' +
-        notice('warn', '⚠️', "Diqqat, buni ortga qaytarib bo'lmaydi",
+        notice('warn', A.icon('alert'), "Diqqat, buni ortga qaytarib bo'lmaydi",
           '"' + esc(service.name) + '" ' + esc(to.name) + " ga o'tadi. Qaytarib olish uchun u sizga o'zi qayta o'tkazishi kerak bo'ladi.") +
         '<button class="btn red full" id="tr-yes" type="button">Ha, o\'tkazaman</button>' +
         '<button class="btn ghost full" id="tr-no" type="button" style="margin-top:10px">Bekor qilish</button>' +

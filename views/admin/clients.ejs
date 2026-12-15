@@ -18,7 +18,7 @@
         <td data-label="Telefon"><%= u.fmtPhone(c.phone) %></td>
         <td data-label="Xizmatlar"><%= c.svc_count %><% if (c.suspended) { %> <span class="badge red"><%= c.suspended %> to'xt.</span><% } %></td>
         <td data-label="Yaqin muddat"><%= c.next_due ? u.fmtDate(c.next_due) : '—' %></td>
-        <td data-label="Telegram"><%= c.tg_chat_id ? '✅' : '—' %></td>
+        <td data-label="Telegram"><%- c.tg_chat_id ? '<span class="badge green">ulangan</span>' : '<span class="muted">—</span>' %></td>
       </tr>
       <% }) %>
       </tbody>
@@ -26,7 +26,7 @@
     <div style="margin-top:12px">
       <label>Tanlangan mijozlarga to'lov haqida xabar</label>
       <textarea name="text" placeholder="Masalan: Hurmatli mijoz, to'lov muddatingiz yaqinlashdi..." required></textarea>
-      <button class="btn sm" style="margin-top:6px">📢 Tanlanganlarga yuborish</button>
+      <button class="btn sm" style="margin-top:6px"><%- u.icon('megaphone') %>Tanlanganlarga yuborish</button>
     </div>
     </form>
     <% } %>
