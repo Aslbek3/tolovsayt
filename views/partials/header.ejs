@@ -8,7 +8,6 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233758f9'/%3E%3Crect x='6' y='10' width='20' height='13' rx='2.5' fill='%23fff'/%3E%3Crect x='6' y='13.5' width='20' height='3' fill='%233758f9'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
 <%
   // `path` ikki xil ko'rinishda kelishi mumkin: app.js dagi umumiy middleware to'liq
   // yo'lni qo'yadi ('/admin/clients'), admin router esa mount prefiksisiz ('/clients').
@@ -26,6 +25,7 @@
   ];
   const admCur = admNav.find(n => n.on);
 %>
+<body<%- isAdminShell ? ' class="adm-shell"' : '' %>>
 <% if (isAdminShell) { %>
   <header class="adm-topbar">
     <button type="button" class="adm-burger" id="admBurger" aria-label="Menyu" aria-expanded="false" aria-controls="admSidebar">☰</button>
@@ -33,11 +33,13 @@
   </header>
   <div class="adm-overlay" id="admOverlay"></div>
   <aside class="adm-sidebar" id="admSidebar">
-    <a class="brand" href="/admin"><span class="logo">₿</span> <%= settings.site_name %> <small>admin</small></a>
+    <div class="adm-sidebar-in">
+    <a class="brand" href="/admin"><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="6" y="10" width="20" height="13" rx="2.5" fill="#fff"/><rect class="stripe" x="6" y="13.5" width="20" height="3"/></svg></span> <%= settings.site_name %> <small>admin</small></a>
     <nav class="adm-nav">
       <% admNav.forEach(n => { %><a href="<%= n.href %>" class="<%= n.on ? 'on' : '' %>"><span class="ic"><%= n.ic %></span><%= n.label %></a><% }) %>
       <form method="post" action="/admin/logout" class="adm-logout"><button class="link" type="submit"><span class="ic">⎋</span>Chiqish</button></form>
     </nav>
+    </div>
   </aside>
   <script src="/static/admin.js" defer></script>
 <% } %>
