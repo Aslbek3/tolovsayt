@@ -129,7 +129,11 @@ async function handle(u, { send, call, isAdmin }) {
 }
 
 // Admin chatlarida buyruqlar menyusi ("/" bosilganda ko'rinadi)
-async function registerCommands(call, adminIds) {
+async function registerCommands(adminIds) {
+  if (!process.env.BOT_TOKEN || !adminIds.length) return;
+  const call = (method, body) => fetch(`https://api.telegram.org/bot${process.env.BOT_TOKEN}/${method}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  }).catch(() => null);
   const commands = [
     { command: 'holat', description: 'Server va saytlar/botlar holati' },
     { command: 'qarzdorlar', description: "Muddati o'tganlar" },

@@ -383,7 +383,7 @@ function start() {
   if (timer || process.env.MONITOR_DISABLED === '1') return;
   sysInfo(); // CPU foizi uchun boshlang'ich o'lchov
   setTimeout(() => poll(), 15000);
-  setTimeout(() => require('./monitorBot').registerCommands(tg.call, tg.ADMIN_CHAT_IDS).catch(() => {}), 5000);
+  setTimeout(() => require('./monitorBot').registerCommands(tg.ADMIN_CHAT_IDS).catch(() => {}), 5000);
   timer = setInterval(() => poll(), INTERVAL);
 }
 

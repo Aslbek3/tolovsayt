@@ -333,4 +333,4 @@ async function startPolling() {
   }
 }
 
-module.exports = { call, send, sendAdmin, notifyAdminPayment, notifyAdminTopup, startPolling, getBotUsername: () => botUsername, ADMIN_CHAT_IDS };
+module.exports = { send, sendAdmin, notifyAdminPayment, notifyAdminTopup, startPolling, getBotUsername: () => botUsername, ADMIN_CHAT_IDS };
