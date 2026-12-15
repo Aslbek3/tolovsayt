@@ -72,6 +72,7 @@ router.get('/', auth, (req, res) => {
     services, pendingByService,
     balance: req.client.balance,
     rejected,
+    next: billing.nextDue(req.client.id),
     botUsername: tg.getBotUsername(),
   });
 });
@@ -142,7 +143,7 @@ router.post('/pay/:id', auth, (req, res, next) => {
 
 // ---------- To'lovlar tarixi: to'lovlar va hisob to'ldirishlar bitta ro'yxatda ----------
 router.get('/payments', auth, (req, res) => {
-  const payments = db.prepare(`SELECT p.id, p.created_at, p.amount, p.status, p.admin_note, p.comment, p.months,
+  const payments = db.prepare(`SELECT p.id, p.created_at, p.amount, p.status, p.admin_note, p.comment, p.months, p.period_end,
       s.name AS service_name, s.type AS type
     FROM payments p JOIN services s ON s.id = p.service_id
     WHERE p.client_id = ? ORDER BY p.created_at DESC, p.id DESC LIMIT 50`).all(req.client.id)

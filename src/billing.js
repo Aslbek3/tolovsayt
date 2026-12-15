@@ -36,6 +36,24 @@ function planOptions(service) {
   });
 }
 
+function periodLabel(months) {
+  return Number(months) === 12 ? '1 yil' : `${months} oy`;
+}
+
+// Kabinet uchun "Keyingi to'lov": eng yaqin muddat, summa va avto-uzaytirish yopadimi
+function nextDue(clientId) {
+  const client = db.prepare('SELECT balance FROM clients WHERE id = ?').get(clientId);
+  const s = db.prepare('SELECT * FROM services WHERE client_id = ? ORDER BY paid_until LIMIT 1').get(clientId);
+  if (!client || !s) return null;
+  const months = s.renew_months === 12 && s.price_year > 0 ? 12 : 1;
+  const amount = priceFor(s, months);
+  return {
+    service_id: s.id, name: s.name, paid_until: s.paid_until, days_left: daysLeft(s.paid_until),
+    suspended: s.status === 'suspended', amount, period: periodLabel(months),
+    auto_renew: !!s.auto_renew, covered: !!s.auto_renew && client.balance >= amount,
+  };
+}
+
 function planName(service) {
   return service.renew_months === 12 ? 'Yillik' : 'Oylik';
 }
@@ -99,13 +117,15 @@ async function approvePayment(paymentId, note = null) {
   if (!getService(p.service_id)) return { ok: false, error: 'Xizmat topilmadi' };
   // To'lov holati va muddat birga o'zgaradi: biri bajarilib, ikkinchisi qolib ketmaydi
   const r = db.transaction(() => {
-    db.prepare("UPDATE payments SET status = 'approved', admin_note = ?, reviewed_at = datetime('now','localtime') WHERE id = ?").run(note, paymentId);
-    return extendDateSync(p.service_id, p.months);
+    const ext = extendDateSync(p.service_id, p.months);
+    db.prepare("UPDATE payments SET status = 'approved', admin_note = ?, period_end = ?, reviewed_at = datetime('now','localtime') WHERE id = ?").run(note, ext.paid_until, paymentId);
+    return ext;
   })();
   if (r.wasSuspended) await resumeService(p.service_id);
   const s = getService(p.service_id);
   if (s) {
-    tg.send(s.tg_chat_id, `✅ To'lovingiz tasdiqlandi!\n<b>${esc(s.name)}</b> — ${p.months} oy, ${money(p.amount)}\n📅 Yangi muddat: <b>${fmtDate(r.paid_until)}</b>\nRahmat!`);
+    tg.send(s.tg_chat_id, `✅ Chekingiz tasdiqlandi!\n<b>${esc(s.name)}</b> — ${periodLabel(p.months)}, ${money(p.amount)}\n📅 Obuna <b>${fmtDate(r.paid_until)}</b> gacha uzaytirildi.` +
+      (note ? `\n💬 Admin izohi: ${esc(note)}` : '') + '\nRahmat!');
   }
   return { ok: true, paid_until: fmtDate(r.paid_until) };
 }
@@ -117,7 +137,11 @@ async function rejectPayment(paymentId, note) {
   db.prepare("UPDATE payments SET status = 'rejected', admin_note = ?, reviewed_at = datetime('now','localtime') WHERE id = ?").run(note || null, paymentId);
   const s = getService(p.service_id);
   if (s) {
-    tg.send(s.tg_chat_id, `❌ <b>${esc(s.name)}</b> uchun to'lovingiz (${money(p.amount)}) rad etildi.` + (note ? `\nSabab: ${esc(note)}` : '') + `\nSavollar bo'lsa admin bilan bog'laning.`);
+    const contact = getSetting('admin_contact');
+    tg.send(s.tg_chat_id, `❌ <b>${esc(s.name)}</b> uchun chekingiz (${money(p.amount)}) rad etildi.\n` +
+      `📝 Sabab: <b>${esc(note || "ko'rsatilmagan")}</b>\n` +
+      `Muddat o'zgarmadi: ${fmtDate(s.paid_until)} gacha.\nTo'g'ri chekni qayta yuborishingiz mumkin.` +
+      (contact ? `\nSavol bo'lsa: ${esc(contact)}` : ''), payButton(process.env.SITE_URL || '', s.id));
   }
   return { ok: true };
 }
@@ -160,7 +184,9 @@ async function rejectTopup(topupId, note) {
   db.prepare("UPDATE topups SET status = 'rejected', admin_note = ?, reviewed_at = datetime('now','localtime') WHERE id = ?").run(note || null, topupId);
   const client = getClient(t.client_id);
   if (client) {
-    tg.send(client.tg_chat_id, `❌ Hisobingizga ${money(t.amount)} qo'shish so'rovi rad etildi.` + (note ? `\nSabab: ${esc(note)}` : '') + `\nSavollar bo'lsa admin bilan bog'laning.`);
+    const contact = getSetting('admin_contact');
+    tg.send(client.tg_chat_id, `❌ Hisobingizga ${money(t.amount)} qo'shish so'rovi rad etildi.\n📝 Sabab: <b>${esc(note || "ko'rsatilmagan")}</b>` +
+      `\nBalans o'zgarmadi: ${money(client.balance)}` + (contact ? `\nSavol bo'lsa: ${esc(contact)}` : ''));
   }
   return { ok: true };
 }
@@ -179,7 +205,9 @@ async function payFromBalance(serviceId, months, { comment = "Balansdan to'landi
     db.prepare('UPDATE clients SET balance = balance - ? WHERE id = ?').run(amount, client.id);
     db.prepare(`INSERT INTO payments (client_id, service_id, months, amount, comment, status, admin_note, reviewed_at)
       VALUES (?, ?, ?, ?, ?, 'approved', ?, datetime('now','localtime'))`).run(client.id, serviceId, months, amount, comment, note);
-    return { ...extendDateSync(serviceId, months), balance: client.balance - amount };
+    const ext = extendDateSync(serviceId, months);
+    db.prepare('UPDATE payments SET period_end = ? WHERE id = last_insert_rowid()').run(ext.paid_until);
+    return { ...ext, balance: client.balance - amount };
   })();
   if (!r) return { ok: false, error: "Balansda yetarli mablag' yo'q" };
   if (r.wasSuspended) await resumeService(serviceId);
@@ -198,7 +226,7 @@ async function autoRenewService(s) {
   if (!months) return { ok: false, error: 'balans_yetmaydi' };
   const r = await payFromBalance(s.id, months, { comment: 'Avto-uzaytirish', note: 'Balansdan avtomatik (avto-uzaytirish)' });
   if (r.ok) {
-    const period = months === 12 ? '1 yil' : `${months} oy`;
+    const period = periodLabel(months);
     tg.send(client.tg_chat_id, `🔄 <b>${esc(s.name)}</b> balansdan avtomatik uzaytirildi.\n` +
       `${period} — ${money(r.amount)}\n📅 Yangi muddat: <b>${r.paid_until}</b>\n💰 Qolgan balans: ${money(r.balance)}`);
     tg.sendAdmin(`🔄 Avto-uzaytirildi: <b>${esc(s.name)}</b> (${esc(client.name)}) — ${period}, ${money(r.amount)}`);
@@ -312,7 +340,9 @@ function clientPaymentsReport(clientId, limit = 10) {
   if (!rows.length) return "Hali to'lov tarixi yo'q.";
   const statusText = { pending: '⏳ Tekshirilmoqda', approved: '✅ Tasdiqlangan', rejected: '❌ Rad etilgan' };
   return "💳 <b>So'nggi to'lovlar:</b>\n\n" + rows.map(p =>
-    `🤖 ${esc(p.service_name)} — ${p.months} oy — ${money(p.amount)}\n${statusText[p.status] || p.status} (${fmtDate(p.created_at)})`
+    `🤖 ${esc(p.service_name)} — ${periodLabel(p.months)} — ${money(p.amount)}\n${statusText[p.status] || p.status} (${fmtDate(p.created_at)})` +
+    (p.status === 'approved' && p.period_end ? `\n📅 ${fmtDate(p.period_end)} gacha uzaytirildi` : '') +
+    (p.status === 'rejected' && p.admin_note ? `\n📝 Sabab: ${esc(p.admin_note)}` : '')
   ).join('\n\n');
 }
 
@@ -370,6 +400,6 @@ module.exports = {
   runCmd, suspendService, resumeService, extendService, approvePayment, rejectPayment, dailyCheck, dueReport, getService,
   clientServicesReport, clientPaymentsReport, accountSummary, clientAccountReport,
   getClient, requestTopup, approveTopup, rejectTopup, payFromBalance,
-  PLAN_MONTHS, clampMonths, priceFor, planOptions, planName,
+  PLAN_MONTHS, clampMonths, priceFor, planOptions, planName, periodLabel, nextDue,
   autoRenewService, autoRenewClient, setRenewal,
 };

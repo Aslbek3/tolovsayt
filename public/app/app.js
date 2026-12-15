@@ -327,6 +327,21 @@
         '<div class="acts"><a class="btn" href="#/topup">+ Hisobni to\'ldirish</a><a class="btn ghost" href="#/payments">Tarix</a></div>' +
       '</div>';
 
+    if (s.next) {
+      var n = s.next, nl = n.days_left;
+      var nTone = n.suspended || nl < 0 ? 'bad' : (nl <= 3 && !n.covered ? 'warn' : 'info');
+      var nWhen = n.suspended ? "to'xtatilgan" : nl < 0 ? ((-nl) + " kun o'tdi") : nl === 0 ? 'bugun' : (nl + ' kun qoldi');
+      var nHint = n.covered ? '🔄 Balansdan avtomatik uzaytiriladi'
+        : n.auto_renew ? ('🔄 Avto-uzaytirish uchun balansda ' + money(n.amount - s.balance) + ' yetmaydi')
+        : "Avto-uzaytirish o'chiq — muddatgacha to'lov qiling";
+      html += '' +
+        '<div class="c-notice ' + nTone + '"><span class="ic">📅</span><div class="bd">' +
+          '<b>Obuna tugash sanasi: ' + fmtDate(n.paid_until) + '</b>' +
+          esc(n.name) + ' · ' + nWhen + ' · keyingi to\'lov ' + money(n.amount) + ' (' + esc(n.period) + ')' +
+          '<div style="margin-top:4px">' + nHint + '</div>' +
+        '</div></div>';
+    }
+
     if (s.rejected) {
       html += '' +
         '<div class="c-notice bad"><span class="ic">⚠️</span><div class="bd">' +
@@ -384,9 +399,11 @@
             '<div class="bd">' +
               '<b>' + esc(h.kind === 'topup' ? "Hisobni to'ldirish" : h.service_name) + '</b>' +
               '<div class="sub">' + fmtDate(h.created_at) +
-                (h.kind === 'payment' ? (' · ' + h.months + ' oy') : '') +
+                (h.kind === 'payment' ? (' · ' + (h.months === 12 ? '1 yil' : h.months + ' oy')) : '') +
                 (h.comment === "Balansdan to'landi" ? ' · balansdan' : '') +
+                (h.comment === 'Avto-uzaytirish' ? ' · 🔄 avto' : '') +
               '</div>' +
+              (h.kind === 'payment' && h.status === 'approved' && h.period_end ? ('<div class="sub">📅 ' + fmtDate(h.period_end) + ' gacha uzaytirildi</div>') : '') +
               (h.status === 'rejected' && h.admin_note ? ('<div class="why">Sabab: ' + esc(h.admin_note) + '</div>') : '') +
             '</div>' +
             '<div class="rt"><div class="amt">' + money(h.amount) + '</div><span class="badge ' + b[0] + '">' + b[1] + '</span></div>' +

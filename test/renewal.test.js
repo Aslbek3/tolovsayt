@@ -128,3 +128,34 @@ test('setRenewal: yillik narx bo\'lmasa yillik tarif tanlanmaydi, boshqa mijoz o
   assert.equal(billing.setRenewal(s2, other, { auto_renew: true }).ok, false);
   assert.equal(svc(s2).auto_renew, 0);
 });
+
+test('tasdiqlangan to\'lovda yangi muddat (period_end) saqlanadi', async () => {
+  const c = mkClient(100000);
+  const s = mkService(c, { paid_until: plusDays(5) });
+  const p = db.prepare('INSERT INTO payments (client_id, service_id, months, amount) VALUES (?, ?, 1, 100000)').run(c, s).lastInsertRowid;
+  await billing.approvePayment(p);
+  assert.equal(db.prepare('SELECT period_end FROM payments WHERE id = ?').get(p).period_end, addMonths(plusDays(5), 1));
+  const r = await billing.payFromBalance(s, 1);
+  const last = db.prepare('SELECT period_end FROM payments WHERE service_id = ? ORDER BY id DESC LIMIT 1').get(s);
+  assert.equal(last.period_end, addMonths(plusDays(5), 2));
+  assert.equal(r.ok, true);
+});
+
+test('rad etilgan chekda sabab saqlanadi', async () => {
+  const c = mkClient();
+  const s = mkService(c);
+  const p = db.prepare('INSERT INTO payments (client_id, service_id, months, amount) VALUES (?, ?, 1, 100000)').run(c, s).lastInsertRowid;
+  await billing.rejectPayment(p, 'Summa mos kelmadi');
+  const row = db.prepare('SELECT status, admin_note FROM payments WHERE id = ?').get(p);
+  assert.deepEqual([row.status, row.admin_note], ['rejected', 'Summa mos kelmadi']);
+});
+
+test('nextDue: eng yaqin muddat va avto-uzaytirish yopadimi', () => {
+  const c = mkClient(50000);
+  mkService(c, { paid_until: plusDays(30) });
+  mkService(c, { paid_until: plusDays(2), price: 40000 });
+  const n = billing.nextDue(c);
+  assert.equal(n.days_left, 2);
+  assert.equal(n.amount, 40000);
+  assert.equal(n.covered, true);
+});

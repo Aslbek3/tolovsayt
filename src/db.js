@@ -102,6 +102,8 @@ function addColumn(table, col, def) {
 addColumn('services', 'price_year', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('services', 'renew_months', 'INTEGER NOT NULL DEFAULT 1');
 addColumn('services', 'auto_renew', 'INTEGER NOT NULL DEFAULT 1');
+// payments.period_end — tasdiqlangan to'lovdan keyin obuna qaysi sanagacha uzaydi (tarixda ko'rsatish uchun)
+addColumn('payments', 'period_end', 'TEXT');
 
 const defaults = {
   site_name: "Server to'lovlari",

@@ -70,7 +70,7 @@ router.post('/session', (req, res) => {
   const settings = getSettings();
 
   // To'lov + hisob to'ldirish tarixi bitta ro'yxatda (src/routes/client.js GET /payments bilan bir xil)
-  const paymentsRows = db.prepare(`SELECT p.id, p.created_at, p.amount, p.status, p.admin_note, p.comment, p.months,
+  const paymentsRows = db.prepare(`SELECT p.id, p.created_at, p.amount, p.status, p.admin_note, p.comment, p.months, p.period_end,
       s.name AS service_name, s.type AS type
     FROM payments p JOIN services s ON s.id = p.service_id
     WHERE p.client_id = ? ORDER BY p.created_at DESC, p.id DESC LIMIT 50`).all(client.id)
@@ -96,6 +96,7 @@ router.post('/session', (req, res) => {
     balance: client.balance,
     pendingByService,
     rejected,
+    next: billing.nextDue(client.id),
     summary,
     payments,
     // Bank karta ma'lumotlari va admin kontakti — pay/topup ekranlarida kerak
