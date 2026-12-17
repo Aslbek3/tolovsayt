@@ -14,8 +14,8 @@
   // yo'lni qo'yadi ('/admin/clients'), admin router esa mount prefiksisiz ('/clients').
   // Shuning uchun ikkalasini bitta '/admin/...' shakliga keltiramiz.
   const ap = ('/admin' + path).replace(/^\/admin\/admin(\/|$)/, '/admin$1').replace(/\/+$/, '') || '/admin';
-  // Admin qobig'i (sidebar + mobil tortma menyu) faqat login sahifasidan tashqari ko'rsatiladi
-  const isAdminShell = typeof admin !== 'undefined' && admin && ap !== '/admin/login';
+  // Admin qobig'i (sidebar + mobil tortma menyu). Kirish sahifasi endi umumiy /login.
+  const isAdminShell = typeof admin !== 'undefined' && admin;
   const admNav = [
     { href: '/admin', ic: 'panel', label: 'Panel', on: ap === '/admin' },
     { href: '/admin/clients', ic: 'users', label: 'Mijozlar', on: ap.startsWith('/admin/clients') },
@@ -27,7 +27,7 @@
   ];
   const admCur = admNav.find(n => n.on);
 %>
-<body class="<%= isAdminShell ? 'adm-shell' : (ap === '/admin/login' ? 'adm-login-page' : '') %>">
+<body class="<%= isAdminShell ? 'adm-shell' : '' %>">
 <% if (!isAdminShell) { %><%- include('theme_btn', { cls: 'floating' }) %><% } %>
 <% if (isAdminShell) { %>
   <header class="adm-topbar">

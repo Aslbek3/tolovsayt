@@ -1,6 +1,5 @@
 const express = require('express');
 const fs = require('fs');
-const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const rateLimit = require('express-rate-limit');
 const { db, getSettings, setSetting } = require('../db');
@@ -13,23 +12,16 @@ const { normPhone, today, addMonths, daysLeft, fmtDate, esc } = require('../util
 const router = express.Router();
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: "Juda ko'p urinish." });
 
-function safeEq(a, b) {
-  const x = Buffer.from(String(a)), y = Buffer.from(String(b));
-  return x.length === y.length && crypto.timingSafeEqual(x, y);
-}
-
 router.use((req, res, next) => { res.locals.admin = true; res.locals.path = req.path; next(); });
 
-router.get('/login', (req, res) => res.render('admin/login', { title: 'Admin kirish' }));
-router.post('/login', loginLimiter, (req, res) => {
-  if (safeEq(req.body.username || '', process.env.ADMIN_USERNAME || 'admin') && safeEq(req.body.password || '', process.env.ADMIN_PASSWORD)) {
-    adminSession.login(req, 'password');
-    return res.redirect('/admin');
-  }
-  req.flash('error', "Login yoki parol noto'g'ri");
-  res.redirect('/admin/login');
+// Admin va mijoz bitta /login sahifasidan kiradi (src/routes/client.js).
+// Eski /admin/login havolalari (xatcho'plar) yangi sahifaga yo'naltiriladi.
+router.get('/login', (req, res) => res.redirect('/login'));
+router.post('/logout', (req, res) => {
+  adminSession.logout(req);
+  req.session.clientId = null;
+  res.redirect('/login');
 });
-router.post('/logout', (req, res) => { adminSession.logout(req); res.redirect('/admin/login'); });
 
 // Telegram Mini App orqali parolsiz kirish — FAQAT ADMIN_CHAT_ID ro'yxatidagi
 // Telegram foydalanuvchilari uchun. initData HMAC bilan tasdiqlanadi (src/miniapp.js,
@@ -45,7 +37,7 @@ router.post('/tg-login', loginLimiter, (req, res) => {
   res.json({ ok: true });
 });
 
-router.use((req, res, next) => (adminSession.isAdmin(req) ? next() : res.redirect('/admin/login')));
+router.use((req, res, next) => (adminSession.isAdmin(req) ? next() : res.redirect('/login')));
 
 const back = (req, fallback) => req.get('Referrer') || fallback;
 
