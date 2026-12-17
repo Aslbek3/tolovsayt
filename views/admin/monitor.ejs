@@ -14,7 +14,7 @@
 
 <div class="card" id="sozlamalar">
   <h2><%- u.icon('bell') %>Telegram ogohlantirishlari</h2>
-  <p class="muted small">Har <%= m.interval %> soniyada fonda tekshiriladi. Har bir muammo haqida bir marta xabar keladi, tuzalganda yana bir marta. Botda <code>/holat</code> buyrug'i — holat, restart va loglar. To'lov uchun to'xtatilgan xizmatlar va panel orqali to'xtatilgan jarayonlar haqida xabar kelmaydi.</p>
+  <p class="muted small">pm2 holati har <%= m.interval %> soniyada, sayt manzillari har <%= Math.round(m.httpInterval / 60) %> daqiqada fonda tekshiriladi. Serverda ishlayotgan, lekin saytda "to'xtatilgan" turgan xizmat avtomatik "faol" qilinadi (xabar keladi). Har bir muammo haqida bir marta xabar keladi, tuzalganda yana bir marta. Botda <code>/holat</code> buyrug'i — holat, restart va loglar. To'lov uchun to'xtatilgan xizmatlar va panel orqali to'xtatilgan jarayonlar haqida xabar kelmaydi.</p>
   <form method="post" action="/admin/monitor/settings">
     <label class="mon-check"><input type="checkbox" name="alerts" value="1" <%= m.options.alerts ? 'checked' : '' %>> Adminga Telegram ogohlantirishlari</label>
     <label class="mon-check"><input type="checkbox" name="autoRestart" value="1" <%= m.options.autoRestart ? 'checked' : '' %>> Tushib qolsa avtomatik qayta ishga tushirish <span class="muted micro">(soatiga ko'pi bilan 3 marta)</span></label>
@@ -29,5 +29,16 @@
     <button class="btn" style="margin-top:14px">Saqlash</button>
   </form>
 </div>
+<% const sec = m.security || {}; if (sec.checked) { %>
+<div class="card" id="xavfsizlik">
+  <h2><%- u.icon('shield') %>Xavfsizlik</h2>
+  <ul class="small" style="margin:0;padding-left:18px">
+    <li>Panel foydalanuvchisi: <b><%= sec.user || '?' %></b> — <%= sec.root ? "❌ root (oddiy foydalanuvchiga o'tkazing)" : '✅ root emas' %></li>
+    <li>Parolsiz sudo: <%= sec.sudo ? "❌ bor — panel buzilsa butun server qo'lga o'tadi" : "✅ yo'q" %></li>
+    <li>Xizmat buyruqlari: <%= sec.shellAllowed ? '⚠️ ALLOW_SHELL_CMDS=1 — erkin bash buyruqlari ruxsat etilgan' : "✅ faqat pm2 stop/start andozasi, shell'siz" %></li>
+    <% if (sec.badCmds && sec.badCmds.length) { %><li>Andozaga mos kelmagan buyruqli xizmatlar: <% sec.badCmds.forEach((s, i) => { %><%= i ? ', ' : '' %><a href="/admin/services/<%= s.id %>"><%= s.name %></a><% }) %></li><% } %>
+  </ul>
+</div>
+<% } %>
 <script src="/static/monitor.js" defer></script>
 <%- include('../partials/footer') %>

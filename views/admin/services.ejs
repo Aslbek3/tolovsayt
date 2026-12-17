@@ -12,7 +12,11 @@
       <td data-label="Mijoz"><a href="/admin/clients/<%= s.client_id %>"><%= s.client_name %></a></td>
       <td data-label="Narx"><%= u.money(s.price) %></td>
       <td data-label="Muddat"><%= u.fmtDate(s.paid_until) %></td>
-      <td data-label="Holat"><%- include('../partials/badge', { s }) %></td>
+      <td data-label="Holat"><%- include('../partials/badge', { s }) %>
+        <% if (s.pm2Status) { const _on = s.pm2Status === 'online', _miss = s.pm2Status === 'missing'; %>
+        <div class="micro <%= _on ? '' : 'muted' %>" title="pm2: <%= s.pm2 %>">Serverda: <b style="color:var(<%= _on ? '--ok' : '--danger' %>)"><%= _on ? 'ishlayapti' : _miss ? 'topilmadi' : "o'chiq" %></b></div>
+        <% } %>
+      </td>
       <td data-label="Amal">
         <% if (s.status === 'active') { %>
           <form class="inline" method="post" action="/admin/services/<%= s.id %>/suspend" onsubmit="return confirm('To\'xtatilsinmi?')"><button class="btn sm ghost" title="To'xtatish"><%- u.icon('stop') %><span class="cf-lbl">To'xtatish</span></button></form>

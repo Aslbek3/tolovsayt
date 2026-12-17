@@ -5,6 +5,7 @@ const bcrypt = require('bcryptjs');
 const rateLimit = require('express-rate-limit');
 const { db, getSettings, setSetting } = require('../db');
 const billing = require('../billing');
+const svcCmd = require('../svcCmd');
 const tg = require('../telegram');
 const adminSession = require('../adminSession');
 const { verifyInitData } = require('../miniapp');
@@ -191,10 +192,26 @@ router.post('/clients/:id/delete', (req, res) => {
 });
 
 // ---------- Xizmatlar (bot / sayt) ----------
-router.get('/services', (req, res) => {
-  const services = db.prepare('SELECT s.*, c.name AS client_name, c.phone FROM services s JOIN clients c ON c.id = s.client_id ORDER BY s.paid_until').all();
-  res.render('admin/services', { title: 'Xizmatlar', services });
+router.get('/services', async (req, res, next) => {
+  try {
+    const services = db.prepare('SELECT s.*, c.name AS client_name, c.phone FROM services s JOIN clients c ON c.id = s.client_id ORDER BY s.paid_until').all();
+    // Serverdagi haqiqiy holat (pm2) — saytdagi holat bilan yonma-yon ko'rinsin
+    const monitor = require('../monitor');
+    const { procs, error } = await monitor.listProcs();
+    for (const s of services) {
+      const name = monitor.pm2Of(s);
+      s.pm2 = name;
+      s.pm2Status = !name || error ? null : (procs.find(p => p.name === name)?.status || 'missing');
+    }
+    res.render('admin/services', { title: 'Xizmatlar', services });
+  } catch (e) { next(e); }
 });
+
+// To'xtatish/yoqish buyruqlari faqat andoza bo'yicha (src/svcCmd.js). Xato bo'lsa — matni.
+function cmdError(f) {
+  const e = svcCmd.validate(f.stop_cmd) || svcCmd.validate(f.start_cmd);
+  return e ? `Buyruq saqlanmadi. ${e}` : null;
+}
 
 function svcFields(b) {
   return {
@@ -213,6 +230,7 @@ function svcFields(b) {
 router.post('/services', (req, res) => {
   const f = svcFields(req.body);
   if (!f.name) { req.flash('error', 'Nomini kiriting'); return res.redirect(back(req, '/admin')); }
+  if (cmdError(f)) { req.flash('error', cmdError(f)); return res.redirect(back(req, '/admin')); }
   if (!db.prepare('SELECT 1 FROM clients WHERE id = ?').get(req.body.client_id)) { req.flash('error', 'Mijoz topilmadi'); return res.redirect('/admin/clients'); }
   if (!f.price_year) f.renew_months = 1;
   db.prepare(`INSERT INTO services (client_id, name, type, price, price_year, renew_months, auto_renew, paid_until, stop_cmd, start_cmd)
@@ -231,6 +249,7 @@ router.get('/services/:id', (req, res) => {
 router.post('/services/:id', (req, res) => {
   const f = svcFields(req.body);
   if (!f.price_year) f.renew_months = 1;
+  if (cmdError(f)) { req.flash('error', cmdError(f)); return res.redirect(`/admin/services/${req.params.id}`); }
   db.prepare('UPDATE services SET name=?, type=?, price=?, price_year=?, renew_months=?, auto_renew=?, paid_until=?, stop_cmd=?, start_cmd=? WHERE id=?')
     .run(f.name, f.type, f.price, f.price_year, f.renew_months, f.auto_renew, f.paid_until, f.stop_cmd, f.start_cmd, req.params.id);
   req.flash('success', 'Saqlandi');
