@@ -1,0 +1,16 @@
+#!/usr/bin/env node
+// Testlar uchun soxta pm2: holat FAKE_PM2_STATE JSON faylida ({ nom: "online" | "stopped" }).
+// Qo'llab-quvvatlanadi: jlist, stop|start|restart NOM. Har bir chaqiruv FAKE_PM2_LOG ga yoziladi.
+const fs = require('fs');
+const file = process.env.FAKE_PM2_STATE;
+const st = JSON.parse(fs.readFileSync(file, 'utf8'));
+const [cmd, name] = process.argv.slice(2);
+if (process.env.FAKE_PM2_LOG) fs.appendFileSync(process.env.FAKE_PM2_LOG, JSON.stringify(process.argv.slice(2)) + '\n');
+if (cmd === 'jlist') {
+  process.stdout.write(JSON.stringify(Object.entries(st).map(([n, s], i) => ({ name: n, pm_id: i, pid: 100 + i, monit: { cpu: 0, memory: 1 }, pm2_env: { status: s, restart_time: 0 } }))));
+  process.exit(0);
+}
+if (!(name in st)) { process.stderr.write(`[PM2][ERROR] Process or Namespace ${name} not found\n`); process.exit(1); }
+st[name] = cmd === 'stop' ? 'stopped' : 'online';
+fs.writeFileSync(file, JSON.stringify(st));
+process.stdout.write(`[PM2] ${cmd} ${name} ✓\n`);

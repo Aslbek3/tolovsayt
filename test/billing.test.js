@@ -7,6 +7,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tolov-test-'));
 process.env.DB_PATH = path.join(tmp, 'test.sqlite');
 process.env.TZ = 'Asia/Tashkent';
 delete process.env.BOT_TOKEN;
+const pm2 = require('./fixtures/pm2env').setup({ okbot: 'online' });
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -94,9 +95,10 @@ test('to\'xtatish buyrug\'i xato bersa xizmat "to\'xtatilgan" deb belgilanmaydi'
   const r = await billing.suspendService(s, 'manual');
   assert.equal(r.ok, false);
   assert.equal(svc(s).status, 'active');
-  const s2 = mkService(c, { stop_cmd: 'true' });
+  const s2 = mkService(c, { stop_cmd: 'pm2 stop okbot' });
   assert.equal((await billing.suspendService(s2, 'manual')).ok, true);
   assert.equal(svc(s2).status, 'suspended');
+  assert.equal(pm2.get().okbot, 'stopped');
 });
 
 test('bitta xizmatga ikkinchi pending chek yuborib bo\'lmaydi', () => {

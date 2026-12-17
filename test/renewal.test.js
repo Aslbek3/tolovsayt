@@ -6,6 +6,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tolov-test-'));
 process.env.DB_PATH = path.join(tmp, 'test.sqlite');
 process.env.TZ = 'Asia/Tashkent';
 delete process.env.BOT_TOKEN;
+require('./fixtures/pm2env').setup({ okbot: 'online' });
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -100,7 +101,7 @@ test('yillik tarif: pul yetsa 1 yilga uzaytiriladi', async () => {
 test('balans yetmasa va muddat o\'tsa xizmat to\'xtatiladi', async () => {
   const c = mkClient(0);
   const grace = Number(getSetting('grace_days'));
-  const s = mkService(c, { paid_until: plusDays(-(grace + 1)), stop_cmd: 'true' });
+  const s = mkService(c, { paid_until: plusDays(-(grace + 1)), stop_cmd: 'pm2 stop okbot' });
   await billing.dailyCheck();
   assert.equal(svc(s).status, 'suspended');
 });

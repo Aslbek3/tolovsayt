@@ -4,15 +4,17 @@
 // pm2 bilan faqat `execFile` orqali gaplashiladi (shell yo'q): jarayon nomi buyruq
 // sifatida talqin qilinmaydi. Sozlash (.env, ixtiyoriy):
 //   PM2_BIN=pm2              — pm2 buyrug'i (PATH da bo'lmasa to'liq yo'l)
-//   MONITOR_INTERVAL=60      — fon tekshiruvi oralig'i (soniya, kamida 15)
+//   MONITOR_INTERVAL=30      — pm2 holatini tekshirish oralig'i (soniya, kamida 15)
+//   MONITOR_HTTP_INTERVAL=120 — sayt manzillarini (HTTP) ochib ko'rish oralig'i (soniya, kamida 60)
 //   MONITOR_DISABLED=1       — fon tekshiruvini o'chirish
 const fs = require('fs');
 const os = require('os');
 const { execFile } = require('child_process');
 const { db, getSetting, setSetting } = require('./db');
 const tg = require('./telegram');
-const { esc } = require('./utils');
+const { esc, today } = require('./utils');
 const core = require('./monitorCore');
+const svcCmd = require('./svcCmd');
 
 // ---------- Baza: xizmatga pm2 nomi va tekshiriladigan manzil ----------
 // client_control — mijoz kabinetidan o'z botini restart qilishi va loglarini ko'rishi mumkinmi
@@ -22,7 +24,9 @@ for (const [col, type] of [['pm2_name', 'TEXT'], ['check_url', 'TEXT'], ['client
 }
 
 const PM2_BIN = process.env.PM2_BIN || 'pm2';
-const INTERVAL = Math.max(15, Number(process.env.MONITOR_INTERVAL) || 60) * 1000;
+// pm2 jlist arzon — 30 soniyada bir; saytlarni ochib ko'rish esa 2 daqiqada bir yetarli
+const INTERVAL = Math.max(15, Number(process.env.MONITOR_INTERVAL) || 30) * 1000;
+const HTTP_INTERVAL = Math.max(60, Number(process.env.MONITOR_HTTP_INTERVAL) || 120) * 1000;
 // Bu panelning o'zi ham pm2 ostida ishlaydi — pm2 `name` env'ini o'zi qo'yadi
 const SELF_NAME = process.env.pm_id !== undefined ? process.env.name || null : null;
 
@@ -163,7 +167,7 @@ function sysInfo() {
 
 // ---------- Xizmatlar bilan bog'lash ----------
 function servicesWithMonitor() {
-  return db.prepare(`SELECT s.id, s.name, s.type, s.status, s.stop_cmd, s.start_cmd, s.pm2_name, s.check_url, s.client_control, s.client_id, c.name AS client_name
+  return db.prepare(`SELECT s.id, s.name, s.type, s.status, s.paid_until, s.stop_cmd, s.start_cmd, s.pm2_name, s.check_url, s.client_control, s.client_id, c.name AS client_name
     FROM services s JOIN clients c ON c.id = s.client_id ORDER BY s.name`).all()
     .map(s => ({ ...s, pm2: pm2Of(s) }));
 }
@@ -195,12 +199,13 @@ async function checkUrl(url) {
 function loadState() {
   try {
     const s = JSON.parse(getSetting('monitor_state') || '{}');
-    return { procs: s.procs || {}, http: s.http || {}, disk: s.disk || {}, auto: s.auto || {}, clients: s.clients || {} };
-  } catch { return { procs: {}, http: {}, disk: {}, auto: {}, clients: {} }; }
+    return { procs: s.procs || {}, http: s.http || {}, disk: s.disk || {}, auto: s.auto || {}, clients: s.clients || {}, sync: s.sync || {} };
+  } catch { return { procs: {}, http: {}, disk: {}, auto: {}, clients: {}, sync: {} }; }
 }
 function saveState(s) { setSetting('monitor_state', JSON.stringify(s)); }
 
 let lastPoll = { at: 0, down: 0 };
+let lastHttpAt = 0;
 let running = false;
 
 function autoLine(ev) {
@@ -227,6 +232,8 @@ function describe(ev, links, errTail) {
     case 'cpu': return `🔥 <b>${esc(ev.name)}</b> CPU ${Math.round(ev.cpu)}% (chegara ${ev.limit}%) bir necha daqiqadan beri${who}`;
     case 'http_down': return `🌐🔴 <b>${esc(ev.label)}</b> sayti javob bermayapti\n${esc(ev.url)}\n${esc(ev.error || '')}${autoLine(ev)}`;
     case 'http_up': return `🌐🟢 <b>${esc(ev.label)}</b> sayti yana ochilyapti`;
+    case 'sync': return `🔄 <b>${esc(ev.label)}</b> serverda ishlayapti, saytda esa "to'xtatilgan" edi — saytda <b>faol</b> qilindi\n👤 ${esc(ev.client)}`
+      + (ev.overdue ? `\n⚠️ Muddati o'tgan (${esc(ev.paidUntil)}): kunlik tekshiruvda yana to'xtatiladi. Ishlab tursin desangiz muddatni uzaytiring.` : '');
     case 'disk': return `💾 Server diski ${ev.pct}% to'ldi (chegara ${ev.limit}%)`;
     default: return '';
   }
@@ -244,6 +251,18 @@ async function poll({ notify = true } = {}) {
     const events = [];
 
     if (!error) {
+      // Saytdagi holatni serverdagi bilan moslash: serverda ishlayotgan, saytda "to'xtatilgan" xizmatlar
+      const rc = core.reconcile(st.sync, services, procs, { today: today() });
+      st.sync = rc.state;
+      for (const ch of rc.changes) {
+        const s = services.find(x => x.id === ch.id);
+        const upd = db.prepare("UPDATE services SET status = 'active', last_cmd_output = ? WHERE id = ? AND status = 'suspended'")
+          .run(`[SINXRON ${new Date().toLocaleString()}]\nServerda "${s.pm2}" ishlayotgani aniqlandi — holat "faol" qilindi.`, ch.id);
+        if (!upd.changes) continue;
+        s.status = 'active';
+        events.push({ type: 'sync', key: 'svc:' + s.id, label: s.name, client: s.client_name, overdue: ch.overdue, paidUntil: s.paid_until });
+      }
+
       // To'lov uchun to'xtatilgan xizmatlar "tushib qolgan" hisoblanmaydi
       const quiet = new Set(o.ignore);
       for (const s of services) if (s.status === 'suspended' && s.pm2) quiet.add(s.pm2);
@@ -252,7 +271,10 @@ async function poll({ notify = true } = {}) {
       events.push(...r.events);
     }
 
-    const targets = services.filter(s => s.check_url);
+    // Sayt manzillari pm2 dan siyrakroq tekshiriladi (HTTP_INTERVAL)
+    const doHttp = Date.now() - lastHttpAt >= HTTP_INTERVAL - 2000;
+    const targets = doHttp ? services.filter(s => s.check_url) : [];
+    if (doHttp) lastHttpAt = Date.now();
     const results = await Promise.all(targets.map(async s => {
       const res = await checkUrl(s.check_url);
       const key = 'svc:' + s.id;
@@ -260,9 +282,11 @@ async function poll({ notify = true } = {}) {
       return { key, label: s.name, url: s.check_url, ...res };
     }));
     const httpQuiet = new Set(targets.filter(s => s.status === 'suspended').map(s => 'svc:' + s.id));
-    const h = core.evaluateHttp(st.http, results, { quiet: httpQuiet });
-    st.http = h.state;
-    events.push(...h.events);
+    if (doHttp) {
+      const h = core.evaluateHttp(st.http, results, { quiet: httpQuiet });
+      st.http = h.state;
+      events.push(...h.events);
+    }
 
     const sys = sysInfo();
     const d = core.evaluateDisk(st.disk, sys.disk?.pct, o.diskPct);
@@ -383,11 +407,43 @@ function notifyClients(events, st, services, links) {
   }
 }
 
+// ---------- Xavfsizlik: panel buzilsa butun server qo'lga o'tmasligi uchun ----------
+// Panel root bo'lmagan foydalanuvchidan, parolsiz sudo'siz ishlashi kerak; xizmat buyruqlari
+// faqat andoza bo'yicha (src/svcCmd.js). Ishga tushganda tekshiriladi va panelda ko'rsatiladi.
+const security = { checked: false, root: false, sudo: null, user: '', shellAllowed: false, badCmds: [] };
+function checkSecurity() {
+  security.root = typeof process.getuid === 'function' && process.getuid() === 0;
+  try { security.user = os.userInfo().username; } catch {}
+  security.shellAllowed = svcCmd.shellAllowed();
+  security.badCmds = db.prepare('SELECT id, name, stop_cmd, start_cmd FROM services ORDER BY name').all()
+    .filter(s => svcCmd.parse(s.stop_cmd)?.error || svcCmd.parse(s.start_cmd)?.error)
+    .map(s => ({ id: s.id, name: s.name }));
+  return new Promise(resolve => {
+    // -n: parol so'ramaydi. Muvaffaqiyatli bo'lsa — parolsiz sudo bor (xavfli)
+    execFile('sudo', ['-n', 'true'], { timeout: 5000 }, err => { security.sudo = !err; security.checked = true; resolve(security); });
+  });
+}
+async function warnSecurity() {
+  await checkSecurity();
+  const lines = [];
+  if (security.root) lines.push('• Panel <b>root</b> nomidan ishlayapti — oddiy foydalanuvchiga o\'tkazing');
+  if (security.sudo) lines.push(`• <b>${esc(security.user)}</b> foydalanuvchisida parolsiz <b>sudo</b> bor — panel buzilsa butun server qo'lga o'tadi`);
+  if (security.badCmds.length && !security.shellAllowed) lines.push("• Andozaga mos kelmagan to'xtatish/yoqish buyruqlari endi bajarilmaydi: "
+    + security.badCmds.map(s => esc(s.name)).join(', ') + '. Xizmat sahifasida <code>pm2 stop NOM</code> ko\'rinishiga keltiring.');
+  if (security.shellAllowed) lines.push('• ALLOW_SHELL_CMDS=1 yoqilgan — xizmat buyruqlari bash orqali bajariladi');
+  const sig = lines.join('\n');
+  if (!sig) { setSetting('security_warn_sig', ''); return; }
+  if (getSetting('security_warn_sig') === sig) return; // har restartda takrorlanmasin
+  setSetting('security_warn_sig', sig);
+  tg.sendAdmin('🛡 <b>Xavfsizlik ogohlantirishi</b>\n' + sig);
+}
+
 let timer = null;
 function start() {
   if (timer || process.env.MONITOR_DISABLED === '1') return;
   sysInfo(); // CPU foizi uchun boshlang'ich o'lchov
   setTimeout(() => poll(), 15000);
+  setTimeout(() => warnSecurity().catch(e => console.error('Xavfsizlik tekshiruvi:', e)), 20000);
   setTimeout(() => require('./monitorBot').registerCommands(tg.ADMIN_CHAT_IDS).catch(() => {}), 5000);
   timer = setInterval(() => poll(), INTERVAL);
 }
@@ -400,7 +456,7 @@ async function snapshot() {
   const links = linkMap(services);
   const o = getOptions();
   return {
-    at, error, self: SELF_NAME, options: o, interval: INTERVAL / 1000,
+    at, error, self: SELF_NAME, options: o, interval: INTERVAL / 1000, httpInterval: HTTP_INTERVAL / 1000, security,
     sys: sysInfo(),
     procs: procs.map(p => ({ ...p, services: links[p.name] || [], ignored: o.ignore.includes(p.name) })),
     sites: services.filter(s => s.check_url).map(s => ({ ...s, last: httpLast['svc:' + s.id] || null })),
@@ -409,4 +465,4 @@ async function snapshot() {
   };
 }
 
-module.exports = { start, poll, snapshot, action, logs, listProcs, getOptions, saveOptions, downCount, checkUrl, servicesWithMonitor, pm2Of, SELF_NAME };
+module.exports = { start, poll, snapshot, checkSecurity, action, logs, listProcs, getOptions, saveOptions, downCount, checkUrl, servicesWithMonitor, pm2Of, SELF_NAME };

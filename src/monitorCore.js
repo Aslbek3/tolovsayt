@@ -171,6 +171,32 @@ function evaluateDisk(prev, usedPct, limitPct) {
   return { state: { alerted: !!o.alerted }, events: [] };
 }
 
+// Saytdagi xizmat holatini serverdagi (pm2) haqiqiy holat bilan solishtirish.
+// Asosiy holat: saytda "to'xtatilgan" (suspended), lekin serverda jarayon ishlayapti
+// (masalan, SSH orqali qo'lda yoqilgan). Bunday xizmat saytda "faol" deb belgilanadi.
+// Tasodifiy poyga (to'xtatish buyrug'i ayni paytda bajarilayotgan bo'lsa) sabab bo'lmasligi
+// uchun nomuvofiqlik ketma-ket `confirm` marta ko'rilishi kerak.
+//
+// services — { id, status, paid_until, pm2 } ro'yxati; procs — normalizeList() natijasi
+// prev     — { [serviceId]: ketma-ket ko'rilgan soni }
+// Natija:  { state, changes: [{ id, from, to, overdue }] }
+function reconcile(prev, services, procs, opt = {}) {
+  const confirm = opt.confirm || 2;
+  const today = opt.today || new Date().toISOString().slice(0, 10);
+  const byName = new Map(procs.map(p => [p.name, p]));
+  const state = {};
+  const changes = [];
+  for (const s of services) {
+    if (s.status !== 'suspended' || !s.pm2) continue;
+    const p = byName.get(s.pm2);
+    if (!p || p.status !== 'online') continue;
+    const n = (prev?.[s.id] || 0) + 1;
+    if (n >= confirm) changes.push({ id: s.id, from: 'suspended', to: 'active', overdue: !!s.paid_until && s.paid_until < today });
+    else state[s.id] = n;
+  }
+  return { state, changes };
+}
+
 function stripAnsi(s) {
   return String(s).replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '');
 }
@@ -206,4 +232,4 @@ function normUrl(u) {
   } catch { return null; }
 }
 
-module.exports = { pm2NameFromCmd, normalizeList, evaluate, evaluateHttp, evaluateDisk, stripAnsi, fmtBytes, fmtDuration, normUrl, isDown, isAlive };
+module.exports = { pm2NameFromCmd, normalizeList, evaluate, reconcile, evaluateHttp, evaluateDisk, stripAnsi, fmtBytes, fmtDuration, normUrl, isDown, isAlive };

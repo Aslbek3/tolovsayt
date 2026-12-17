@@ -74,19 +74,17 @@ HTTPS ishlagach `.env` da `COOKIE_SECURE=true` qiling va `pm2 restart obuna`.
 
 ## Avto to'xtatish buyruqlari
 
-Har bir xizmat sahifasida "To'xtatish" va "Yoqish" buyruqlarini yozasiz. Buyruq shu sayt ishlayotgan foydalanuvchi nomidan bajariladi.
+Har bir xizmat sahifasida "To'xtatish" va "Yoqish" buyruqlarini yozasiz. Xavfsizlik uchun **faqat pm2 andozasi** qabul qilinadi va u shell'siz bajariladi:
 
-| Xizmat qanday ishlaydi | To'xtatish | Yoqish |
-|---|---|---|
-| pm2 dagi bot | `pm2 stop shop_bot` | `pm2 start shop_bot` |
-| systemd servis | `sudo systemctl stop shop_bot` | `sudo systemctl start shop_bot` |
-| Docker | `docker stop shop_bot` | `docker start shop_bot` |
-| Nginx sayt | `sudo rm /etc/nginx/sites-enabled/shop && sudo systemctl reload nginx` | `sudo ln -s /etc/nginx/sites-available/shop /etc/nginx/sites-enabled/ && sudo systemctl reload nginx` |
+| To'xtatish | Yoqish |
+|---|---|
+| `pm2 stop shop_bot` | `pm2 start shop_bot` |
 
-`sudo` kerak bo'lsa, `sudo visudo` orqali faqat kerakli buyruqlarga parolsiz ruxsat bering, masalan:
-```
-USER ALL=(ALL) NOPASSWD: /bin/systemctl stop *, /bin/systemctl start *, /bin/systemctl reload nginx
-```
+`restart` va `reload` ham mumkin. Nom faqat pm2 ro'yxatida bor jarayon bo'lishi kerak. Buyruq bo'sh qolsa, monitoringdagi pm2 nomi bo'yicha to'xtatiladi/yoqiladi.
+
+Nega cheklangan: ilgari bu maydon erkin bash buyrug'i edi. Admin paroli o'g'irlansa, panel orqali serverda istalgan buyruqni bajarish mumkin edi. Endi panel buzilsa ham faqat pm2 jarayonlarini to'xtatish/yoqish mumkin.
+
+Eski erkin buyruqlar (systemctl, docker) kerak bo'lsa, faqat serverdagi panel `.env` fayliga `ALLOW_SHELL_CMDS=1` yozing (paneldan bu faylni o'zgartirib bo'lmaydi). Tavsiya: barcha botlarni panel foydalanuvchisining pm2'siga ko'chiring va panelga parolsiz `sudo` bermang. Monitoring sahifasidagi "Xavfsizlik" kartasi panel root'mi, parolsiz sudo bormi va andozaga mos kelmagan buyruqlarni ko'rsatadi.
 
 Buyruq natijasi xizmat sahifasida "Oxirgi buyruq natijasi" bo'limida ko'rinadi. Xato bo'lsa Telegramga ham xabar keladi.
 
@@ -96,7 +94,8 @@ Buyruq natijasi xizmat sahifasida "Oxirgi buyruq natijasi" bo'limida ko'rinadi. 
 
 Panelning **Monitoring** bo'limida serverdagi barcha pm2 jarayonlari (sayt va botlar) ko'rinadi: ishlayaptimi, CPU, xotira, ishlash vaqti, restartlar soni, oxirgi loglar. Har bir jarayonni shu yerdan 🔄 qayta ishga tushirish, ⏹ to'xtatish, ▶ yoqish mumkin. Sahifa har 10 soniyada o'zi yangilanadi. Yuqorida server CPU, RAM va disk bandligi.
 
-- **Xizmatni bog'lash:** xizmat sahifasidagi "Monitoring" bo'limida pm2 nomini yozing (bo'sh qolsa `pm2 stop shop_bot` kabi buyruqdan o'zi oladi). Sayt bo'lsa manzilini ham yozing — har daqiqada ochib ko'riladi.
+- **Xizmatni bog'lash:** xizmat sahifasidagi "Monitoring" bo'limida pm2 nomini yozing (bo'sh qolsa `pm2 stop shop_bot` kabi buyruqdan o'zi oladi). Sayt bo'lsa manzilini ham yozing — har 2 daqiqada ochib ko'riladi (`MONITOR_HTTP_INTERVAL`, soniya). pm2 holati har 30 soniyada (`MONITOR_INTERVAL`).
+- **Sayt va server holati bir xil:** serverda ishlayotgan, lekin saytda "to'xtatilgan" turgan xizmat 2 ketma-ket tekshiruvdan keyin avtomatik "faol" qilinadi va adminga xabar keladi (muddati o'tgan bo'lsa, kunlik tekshiruvda yana to'xtatiladi). "Xizmatlar" ro'yxatida har birining serverdagi holati ham ko'rinadi.
 - **Telegram ogohlantirishlari:** jarayon to'xtasa/yiqilsa, pm2 uni qayta-qayta yoqayotgan bo'lsa (crash), sayt 2 daqiqa ochilmasa, xotira/CPU/disk chegaradan oshsa — adminga xabar (xato logining oxiri va 🔄/📄 tugmalari bilan). Tuzalganda yana bir xabar. To'lov uchun to'xtatilgan xizmatlar haqida xabar kelmaydi.
 - **Avto-restart:** tushib qolgan jarayon avtomatik qayta ishga tushiriladi (soatiga ko'pi bilan 3 marta).
 - **Mijozga xabar:** avto-restart yordam bermasa, mijozga "texnik ishlar olib borilmoqda", tiklanganda "yana ishlayapti" xabari boradi.

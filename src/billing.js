@@ -1,16 +1,18 @@
 // To'lovlarni tasdiqlash, xizmatlarni to'xtatish/yoqish, eslatmalar
-const { exec } = require('child_process');
 const { db, getSetting } = require('./db');
 const tg = require('./telegram');
+const svcCmd = require('./svcCmd');
 const { today, addMonths, daysLeft, fmtDate, money, esc } = require('./utils');
 
-function runCmd(cmd) {
-  return new Promise(resolve => {
-    if (!cmd || !cmd.trim()) return resolve({ ok: true, out: '(buyruq yo\'q)' });
-    exec(cmd, { timeout: 60000, shell: '/bin/bash' }, (err, stdout, stderr) => {
-      resolve({ ok: !err, out: ((stdout || '') + (stderr || '') + (err ? `\n${err.message}` : '')).slice(-2000) });
-    });
-  });
+// Buyruqlar faqat andoza bo'yicha (pm2 stop|start NOM) va shell'siz bajariladi — src/svcCmd.js
+function runCmd(cmd) { return svcCmd.run(cmd); }
+
+// Buyruq yozilmagan, lekin xizmat pm2 jarayoniga bog'langan bo'lsa — o'sha jarayon to'xtatiladi/yoqiladi.
+// Shunda saytdagi holat serverdagi bilan bir xil bo'ladi.
+function effectiveCmd(s, act) {
+  const cmd = act === 'stop' ? s.stop_cmd : s.start_cmd;
+  if (cmd && cmd.trim()) return cmd;
+  return s.pm2_name ? `pm2 ${act} "${s.pm2_name}"` : null;
 }
 
 // ---------- Tariflar ----------
@@ -66,7 +68,7 @@ function getService(id) {
 async function suspendService(id, reason = 'auto') {
   const s = getService(id);
   if (!s) return { ok: false, error: 'Xizmat topilmadi' };
-  const r = await runCmd(s.stop_cmd);
+  const r = await runCmd(effectiveCmd(s, 'stop'));
   const log = `[STOP ${new Date().toLocaleString()}]\n${r.out}`;
   if (!r.ok) {
     // Buyruq ishlamadi — bot/sayt aslida hali ishlayapti. "To'xtatilgan" deb belgilamaymiz,
@@ -86,7 +88,7 @@ async function suspendService(id, reason = 'auto') {
 async function resumeService(id) {
   const s = getService(id);
   if (!s) return { ok: false, error: 'Xizmat topilmadi' };
-  const r = await runCmd(s.start_cmd);
+  const r = await runCmd(effectiveCmd(s, 'start'));
   db.prepare("UPDATE services SET status = 'active', last_cmd_output = ? WHERE id = ?").run(`[START ${new Date().toLocaleString()}]\n${r.out}`, id);
   if (!r.ok) tg.sendAdmin(`⚠️ <b>${esc(s.name)}</b> ni yoqishda xato:\n<code>${esc(r.out.slice(-500))}</code>`);
   return { ok: true, cmd: r };
@@ -397,7 +399,7 @@ function dueReport(kind) {
 }
 
 module.exports = {
-  runCmd, suspendService, resumeService, extendService, approvePayment, rejectPayment, dailyCheck, dueReport, getService,
+  runCmd, effectiveCmd, suspendService, resumeService, extendService, approvePayment, rejectPayment, dailyCheck, dueReport, getService,
   clientServicesReport, clientPaymentsReport, accountSummary, clientAccountReport,
   getClient, requestTopup, approveTopup, rejectTopup, payFromBalance,
   PLAN_MONTHS, clampMonths, priceFor, planOptions, planName, periodLabel, nextDue,

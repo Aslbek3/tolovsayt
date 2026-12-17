@@ -65,6 +65,7 @@ router.get('/p/:name/logs', async (req, res, next) => {
 // ---------- Bot/sayt .env faylini tahrirlash ----------
 // Fayl jarayonning pm2 papkasidan (cwd) olinadi. Maxfiy kalitlarning qiymati brauzerga
 // yuborilmaydi: bo'sh qoldirilsa eski qiymat saqlanadi.
+const OWN_ENV = new Set([envFile.envPath(require('path').join(__dirname, '..', '..')), envFile.envPath(process.cwd())].filter(Boolean));
 async function envTarget(name) {
   const procs = (await monitor.listProcs(0)).procs;
   const proc = procs.find(p => p.name === name);
@@ -72,6 +73,8 @@ async function envTarget(name) {
   if (name === monitor.SELF_NAME) return { error: "Panelning o'z .env faylini bu yerdan o'zgartirib bo'lmaydi (serverda tahrirlang)" };
   const file = envFile.envPath(proc.cwd);
   if (!file) return { error: "Jarayon papkasi noma'lum" };
+  // Boshqa nom bilan bo'lsa ham panelning o'z papkasidagi .env himoyalangan (ALLOW_SHELL_CMDS va h.k.)
+  if (OWN_ENV.has(file)) return { error: "Panelning o'z .env faylini bu yerdan o'zgartirib bo'lmaydi (serverda tahrirlang)" };
   return { proc, file };
 }
 
