@@ -80,7 +80,9 @@ Har bir xizmat sahifasida "To'xtatish" va "Yoqish" buyruqlarini yozasiz. Xavfsiz
 |---|---|
 | `pm2 stop shop_bot` | `pm2 start shop_bot` |
 
-`restart` va `reload` ham mumkin. Nom faqat pm2 ro'yxatida bor jarayon bo'lishi kerak. Buyruq bo'sh qolsa, monitoringdagi pm2 nomi bo'yicha to'xtatiladi/yoqiladi.
+`restart` va `reload` ham mumkin. Nom faqat pm2 ro'yxatida bor jarayon bo'lishi kerak.
+
+Boshqa Linux userlardagi botlar uchun root yozgan tor yordamchi ham qabul qilinadi: `sudo /usr/local/bin/vps-suspend stop NOM` (sudoers'da faqat shu fayl ruxsat etilgan). Ruxsat etilgan dasturlar ro'yxati: `SVC_CMD_BINS` (vergul bilan, standart `/usr/local/bin/vps-suspend`). Argumentlar faqat oddiy so'zlar, `sudo -n` bilan shell'siz bajariladi. Buyruq bo'sh qolsa, monitoringdagi pm2 nomi bo'yicha to'xtatiladi/yoqiladi.
 
 Nega cheklangan: ilgari bu maydon erkin bash buyrug'i edi. Admin paroli o'g'irlansa, panel orqali serverda istalgan buyruqni bajarish mumkin edi. Endi panel buzilsa ham faqat pm2 jarayonlarini to'xtatish/yoqish mumkin.
 

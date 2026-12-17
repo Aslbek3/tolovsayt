@@ -38,6 +38,13 @@ test('faqat "pm2 stop|start NOM" andozasi qabul qilinadi', () => {
     assert.ok(svcCmd.parse(bad)?.error, bad);
     assert.ok(svcCmd.validate(bad), bad);
   }
+  // root yozgan tor yordamchi (sudoers'da faqat shu fayl) — ruxsat
+  assert.deepEqual(svcCmd.parse('sudo /usr/local/bin/vps-suspend stop poster-05').helper, { bin: '/usr/local/bin/vps-suspend', args: ['stop', 'poster-05'], sudo: true });
+  assert.ok(svcCmd.parse('sudo -n /usr/local/bin/vps-suspend start media-anibla').helper);
+  for (const bad of ['sudo /usr/local/bin/vps-suspend stop x;id', 'sudo /usr/local/bin/vps-suspend stop $(id)', 'sudo /bin/bash -c id',
+    'sudo /usr/local/bin/vps-suspend', '/usr/local/bin/vps-suspend stop ../x', 'sudo /usr/local/bin/vps-suspend-x stop a']) {
+    assert.ok(svcCmd.parse(bad)?.error, bad);
+  }
   process.env.ALLOW_SHELL_CMDS = '1';
   assert.equal(svcCmd.validate('sudo systemctl stop x'), null, "server .env da ruxsat berilsa — eski buyruqlar");
   delete process.env.ALLOW_SHELL_CMDS;
@@ -105,4 +112,14 @@ test('monitor.poll: serverda ishlayotgan to\'xtatilgan xizmat bazada "faol" bo\'
   assert.equal(svc(s).status, 'active');
   assert.match(svc(s).last_cmd_output, /SINXRON/);
   assert.equal(svc(off).status, 'suspended', "serverda ham o'chiq — o'zgarmaydi");
+});
+
+test('yordamchi dastur sudo -n orqali, shell\'siz chaqiriladi', async () => {
+  const bin = path.join(tmp, 'helper.sh');
+  fs.writeFileSync(bin, '#!/bin/sh\necho "args:$*"\n', { mode: 0o755 });
+  process.env.SVC_CMD_BINS = bin;
+  const r = await svcCmd.run(`${bin} stop poster-05`);
+  delete process.env.SVC_CMD_BINS;
+  assert.equal(r.ok, true);
+  assert.match(r.out, /args:stop poster-05/);
 });
