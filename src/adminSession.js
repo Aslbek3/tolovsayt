@@ -35,9 +35,21 @@ function isAdmin(req) {
   return true;
 }
 
+// Admin login/parolini tekshirish (.env: ADMIN_USERNAME, ADMIN_PASSWORD).
+// Vaqtga bog'liq taqqoslash (timing attack) bo'lmasligi uchun timingSafeEqual.
+function safeEq(a, b) {
+  const x = Buffer.from(String(a)), y = Buffer.from(String(b));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+function adminUsername() { return process.env.ADMIN_USERNAME || 'admin'; }
+function isAdminUsername(username) { return safeEq(String(username || '').trim(), adminUsername()); }
+function checkPassword(username, password) {
+  return isAdminUsername(username) && !!process.env.ADMIN_PASSWORD && safeEq(password || '', process.env.ADMIN_PASSWORD);
+}
+
 // Barcha admin sessiyalarini bekor qilish (masalan, parol almashtirilgandan keyin)
 function logoutAll() {
   db.prepare('DELETE FROM admin_sessions').run();
 }
 
-module.exports = { login, logout, isAdmin, logoutAll, TTL_MS };
+module.exports = { login, logout, isAdmin, logoutAll, checkPassword, isAdminUsername, TTL_MS };

@@ -116,7 +116,7 @@ Panelning **Monitoring** bo'limida serverdagi barcha pm2 jarayonlari (sayt va bo
 - Mijoz parolini o'zgartirsangiz, mijoz barcha qurilmalardan chiqariladi.
 - Cheklar: `uploads/` papkasida (ochiq emas, faqat admin ko'ra oladi).
 - Loglar: `pm2 logs obuna`
-- Admin panel: `https://pay.sizningdomen.uz/admin`
+- Kirish sahifasi bitta: `https://pay.sizningdomen.uz/login`. Mijoz telefon raqamini, admin esa `.env` dagi `ADMIN_USERNAME` (login) ni yozadi; admin bo'lsa `/admin` ga, mijoz bo'lsa kabinetga o'tadi. Eski `/admin/login` havolasi shu sahifaga yo'naltiradi.
 
 ### Keyinchalik Payme / Click qo'shish
 Merchant hisob ochganingizdan so'ng `billing.approvePayment()` funksiyasini Payme/Click callback'idan chaqirish kifoya — qolgan hammasi (muddat uzaytirish, botni yoqish, xabar) tayyor.

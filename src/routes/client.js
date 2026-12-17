@@ -7,10 +7,17 @@ const upload = require('./upload');
 const limits = require('../limits');
 const tg = require('../telegram');
 const billing = require('../billing');
+const adminSession = require('../adminSession');
 const { normPhone, token, esc, money } = require('../utils');
 
 const router = express.Router();
-const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: "Juda ko'p urinish. 15 daqiqadan so'ng qayta urinib ko'ring." });
+const LIMIT_MSG = "Juda ko'p urinish. 15 daqiqadan so'ng qayta urinib ko'ring.";
+const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: LIMIT_MSG });
+// Admin loginiga urinishlar uchun qattiqroq cheklov (avvalgi /admin/login dagi kabi 10 ta)
+const adminLoginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, max: 10, message: LIMIT_MSG,
+  skip: req => !adminSession.isAdminUsername(req.body.login || req.body.phone),
+});
 
 function auth(req, res, next) {
   if (!req.session.clientId) return res.redirect('/login');
@@ -25,24 +32,43 @@ function auth(req, res, next) {
   next();
 }
 
+// ---------- Yagona kirish: admin ham, mijoz ham shu sahifadan ----------
+// Birinchi maydonga mijoz telefon raqamini, admin esa o'z loginini (ADMIN_USERNAME) yozadi.
+// Admin bo'lsa server tomonda admin_sessions yozuvi ochiladi va /admin ga, aks holda
+// mijoz kabinetiga yo'naltiriladi. Bitta brauzerda bir vaqtda faqat bitta rol qoladi.
 router.get('/login', (req, res) => {
+  if (adminSession.isAdmin(req)) return res.redirect('/admin');
   if (req.session.clientId) return res.redirect('/');
   res.render('client/login', { title: 'Kirish' });
 });
 
-router.post('/login', loginLimiter, (req, res) => {
-  const phone = normPhone(req.body.phone);
-  const c = db.prepare('SELECT * FROM clients WHERE phone = ?').get(phone);
-  if (!c || !bcrypt.compareSync(req.body.password || '', c.password_hash)) {
-    req.flash('error', "Telefon raqam yoki parol noto'g'ri");
+router.post('/login', loginLimiter, adminLoginLimiter, (req, res) => {
+  const login = String(req.body.login || req.body.phone || '').trim();
+  const password = req.body.password || '';
+
+  if (adminSession.checkPassword(login, password)) {
+    req.session.clientId = null;
+    adminSession.login(req, 'password');
+    return res.redirect('/admin');
+  }
+
+  const phone = normPhone(login);
+  const c = phone ? db.prepare('SELECT * FROM clients WHERE phone = ?').get(phone) : null;
+  if (!c || !bcrypt.compareSync(password, c.password_hash)) {
+    req.flash('error', "Login yoki parol noto'g'ri");
     return res.redirect('/login');
   }
+  adminSession.logout(req);
   req.session.clientId = c.id;
   req.session.ver = c.session_ver;
   res.redirect('/');
 });
 
-router.post('/logout', (req, res) => { req.session.clientId = null; res.redirect('/login'); });
+router.post('/logout', (req, res) => {
+  adminSession.logout(req);
+  req.session.clientId = null;
+  res.redirect('/login');
+});
 
 // ---------- Asosiy sahifa ----------
 router.get('/', auth, (req, res) => {
